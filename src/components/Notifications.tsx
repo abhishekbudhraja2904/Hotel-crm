@@ -53,7 +53,7 @@ function SoundToggle() {
 }
 const tone = (k: string) => (k === 'paid' ? '#6B8F72' : k === 'collect' ? '#3f6b4a' : '#8A6F52')
 // The bell in the top bar: every alert is kept here, newest first.
-export function Bell() {
+export function Bell({ onOpen }: { onOpen?: (n: any) => void }) {
   const { data } = useNotes(), read = useRead(), [open, setOpen] = useState(false)
   const unread = (data ?? []).filter((n) => !n.read_at).length
   return <>
@@ -63,13 +63,13 @@ export function Bell() {
       <PhoneToggle />
       <SoundToggle />
       {data && !data.length && <p className="empty">Nothing yet.</p>}
-      {data?.map((n) => <div key={n.id} className="card" style={{ borderLeftColor: tone(n.kind), opacity: n.read_at ? 0.65 : 1 }} onClick={() => !n.read_at && read([n.id])}>
+      {data?.map((n) => <div key={n.id} className="card" style={{ borderLeftColor: tone(n.kind), opacity: n.read_at ? 0.65 : 1 }} onClick={() => { if (!n.read_at) read([n.id]); if (onOpen) { setOpen(false); onOpen(n) } }}>
         <b>{n.title}</b>{n.body && <div className="muted">{n.body}</div>}<div className="muted">{fmtDateTime(n.created_at)}{n.read_at ? '' : ' · new'}</div></div>)}
       <button className="link" onClick={() => setOpen(false)}>Close</button></div></div>}
   </>
 }
 // A pop-up for the newest unread alert from the last day. After "OK" it is marked read and never pops up again, on any device.
-export function NotifyPopup({ me }: { me: any }) {
+export function NotifyPopup({ me, onOpen }: { me: any; onOpen?: (n: any) => void }) {
   const { data } = useNotes(), read = useRead(), qc = useQueryClient()
   // Instant: the moment a notification is saved for me, refresh the bell and the packing cards (no waiting for the 30-second check).
   useEffect(() => {
@@ -101,5 +101,5 @@ export function NotifyPopup({ me }: { me: any }) {
     {a.kind === 'packing_cancelled' && <div className="warnbox">Stop. Do not pack or dispatch this order. Sales will assign it again if needed.</div>}
     {a.kind === 'packing_wait' && <div className="warnbox">The packing you assigned is not done yet. You will be reminded again until it is marked done.</div>}
     {fresh.length > 1 && <div className="muted">{fresh.length - 1} more waiting in the bell</div>}
-    <button className="primary" onClick={() => read([a.id])}>OK, seen</button></div></div>
+    <div className="bar">{onOpen && <button className="primary" onClick={() => { read([a.id]); onOpen(a) }}>Open</button>}<button className={onOpen ? '' : 'primary'} onClick={() => read([a.id])}>OK, seen</button></div></div></div>
 }

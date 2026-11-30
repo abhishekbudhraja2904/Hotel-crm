@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './lib/supabase'
 import { APP_NAME } from './lib/brand'
@@ -11,6 +11,7 @@ import Team from './components/Team'
 import Attendance from './components/Attendance'
 import Inventory from './components/Inventory'
 import { Bell, NotifyPopup } from './components/Notifications'
+import { notifyTab } from './lib/notifyTarget'
 import LangSwitch from './components/LangSwitch'
 import Settings from './components/Settings'
 import AfterSales from './components/AfterSales'
@@ -54,6 +55,14 @@ function Shell({ session }: { session: any }) {
     await supabase.auth.signOut()
   }
   const canInv = useQuery({ queryKey: ['inventory', 'can'], enabled: !!me?.active, queryFn: async () => !!(await supabase.rpc('can_update_inventory')).data })
+  // Opening a notification (from the bell, the pop-up, or a tap on the phone notification) goes to the section it is about.
+  const openNote = (n: { kind?: string; title?: string }) => { setInqFilter(''); setTab(notifyTab(n.kind, n.title, me?.role) as any); setMenu(false); window.scrollTo(0, 0) }
+  const noteRef = useRef(openNote); noteRef.current = openNote
+  useEffect(() => {
+    const fromUrl = () => { const q = new URLSearchParams(location.search).get('open'); if (!q) return; try { noteRef.current(JSON.parse(q)) } catch { /* ignore a bad link */ } history.replaceState(null, '', location.pathname) }
+    const fromSw = (e: MessageEvent) => { if (e.data?.type === 'open-note') noteRef.current(e.data) }
+    fromUrl(); navigator.serviceWorker?.addEventListener('message', fromSw); return () => navigator.serviceWorker?.removeEventListener('message', fromSw)
+  }, [])
   if (isLoading) return <p className="pad">Loading…</p>
   if (me?.active && cs.isLoading) return <p className="pad">Loading…</p>
   if (!me || !me.active) return <div className="card login"><p>Your account isn't linked to an active employee profile. Ask the administrator.</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div>
@@ -68,9 +77,9 @@ function Shell({ session }: { session: any }) {
   const locked = manual && cs.data && !cs.data.clocked_in
   return (
     <>
-      <header><button className="burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><img src="/logo.png" alt="" className="logo" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} /><b>{APP_NAME}</b>{/* live-sync status hidden: set to show again with <span className={`conn ${conn}`}>● {conn}</span> */}<LangSwitch /><span className="hbell"><Bell /></span><span className="muted">{me.employee_name} ({me.role})</span>
+      <header><button className="burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><img src="/logo.png" alt="" className="logo" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} /><b>{APP_NAME}</b>{/* live-sync status hidden: set to show again with <span className={`conn ${conn}`}>● {conn}</span> */}<LangSwitch /><span className="hbell"><Bell onOpen={openNote} /></span><span className="muted">{me.employee_name} ({me.role})</span>
         <button className="link" onClick={signOut}>Sign out</button></header>
-      {!locked && <NotifyPopup me={me} />}
+      {!locked && <NotifyPopup me={me} onOpen={openNote} />}
       {locked && <LockBar status={cs.data} />}
       <main className={locked ? 'locked' : ''}>{cur === 'dash' && <div className="hello"><h2>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}, {me.employee_name.split(' ')[0]}.</h2><p>Let’s move things forward.</p></div>}{cur === 'dash' ? <Dashboard me={me} go={(t: string, f?: string) => { setInqFilter(f ?? ''); setTab(t as any) }} /> : cur === 'inq' ? <div key={inqFilter}><Inquiries me={me} startFu={tab === 'fu'} startFilter={inqFilter} /></div> : cur === 'fu' ? <Followups me={me} /> : cur === 'time' ? <Attendance me={me} /> : cur === 'inv' ? <div key={inqFilter}><Inventory me={me} start={inqFilter} /></div> : cur === 'set' ? <Settings me={me} /> : cur === 'after' ? <div key={inqFilter}><AfterSales me={me} start={inqFilter} /></div> : cur === 'ins' ? <Insights /> : cur === 'quo' ? <QuoteLibrary /> : cur === 'svc' ? <ServiceTeam /> : cur === 'cust' ? <CustomerAppAdmin me={me} /> : <Team />}</main>
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}<nav className={menu ? 'open' : ''}>{items.map(([k, l]) => <button key={k} className={`a-${k}${cur === k ? ' on' : ''}`} onClick={() => { setInqFilter(''); setTab(k as any); setMenu(false) }}><span className="ico"><Icon name={k} /></span>{l}</button>)}</nav>
