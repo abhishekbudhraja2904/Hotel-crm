@@ -1,5 +1,10 @@
 // Hindi translations, matched on the exact English text shown on screen. Generated list; edit values freely.
 const HI: Record<string, string> = {
+  "📦 Dispatched orders": "📦 डिस्पैच हुए ऑर्डर",
+  "Dispatched orders": "डिस्पैच हुए ऑर्डर",
+  "No dispatched orders yet.": "अभी कोई डिस्पैच हुआ ऑर्डर नहीं।",
+  "Confirmed orders that have been fully dispatched, newest first. Tap an order to open its dispatch window.": "पूरी तरह डिस्पैच हो चुके कन्फर्म ऑर्डर, नए पहले। डिस्पैच विंडो खोलने के लिए ऑर्डर पर टैप करें।",
+  "Search customer, city, inquiry, packing number, courier or docket": "ग्राहक, शहर, इन्क्वायरी, पैकिंग नंबर, कूरियर या डॉकेट खोजें",
   "✏️ Edit packing (admin)": "✏️ पैकिंग एडिट करें (एडमिन)",
   "Edit packing": "पैकिंग एडिट करें",
   "Packed by": "किसने पैक किया",

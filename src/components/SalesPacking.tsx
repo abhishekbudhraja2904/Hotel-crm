@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { fmtDateTime } from '../lib/dates'
 import InquiryBar, { useMoney } from './Progress'
 import Dispatch from './Dispatch'
+import { fullySent } from '../lib/dispatched'
 
 const one = (x: any) => (Array.isArray(x) ? x[0] : x)
 const n = (x: any) => Number(x ?? 0).toLocaleString('en-IN')
@@ -13,9 +14,9 @@ export default function SalesPacking({ me }: { me: any }) {
   const money = useMoney(), [open, setOpen] = useState<any>(null), [q, setQ] = useState('')
   const rows = useQuery({ queryKey: ['inquiries', 'sales-packing'], refetchInterval: 30000, queryFn: async () => {
     const { data, error } = await supabase.from('inquiries')
-      .select('id,inquiry_number,sales_stage,dispatched_at,packing_no,packer_id,packed_at,packer_assigned_at,customers(customer_name,city,phone_number),inquiry_items(product_name_snapshot,quantity,unit),dispatch_parts(status)')
+      .select('id,inquiry_number,sales_stage,dispatched_at,packing_no,packer_id,packed_at,packer_assigned_at,customers(customer_name,city,phone_number),inquiry_items(product_name_snapshot,quantity,unit),dispatch_parts(status,sent_at,dispatch_part_items(product_name,quantity))')
       .eq('sales_stage', 'Order Confirmed').is('dispatched_at', null).is('archived_at', null).order('created_at', { ascending: false }).limit(200)
-    if (error) throw error; return data as any[] } })
+    if (error) throw error; return (data as any[]).filter((r) => !fullySent(r)) } })
   const emps = useQuery({ queryKey: ['employees', 'names'], queryFn: async () => new Map<string, string>(((await supabase.from('employees').select('id,employee_name')).data ?? []).map((e: any) => [e.id, e.employee_name] as [string, string])) })
   const state = (r: any) => {
     const parts = r.dispatch_parts ?? [], sent = parts.filter((p: any) => p.status === 'dispatched').length, ready = parts.filter((p: any) => p.status === 'ready').length

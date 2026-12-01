@@ -18,6 +18,8 @@ import WhoFor from './WhoFor'
 import InquiryBar, { useMoney } from './Progress'
 import ItemsEditor, { ItemRow, newRow, rowsFromItems, useCatalogue } from './ItemsEditor'
 import Dispatch from './Dispatch'
+import DispatchedOrders from './DispatchedOrders'
+import { fullySent } from '../lib/dispatched'
 import Notes from './Notes'
 import InquiryBoard from './InquiryBoard'
 import FollowupInline from './FollowupInline'
@@ -31,7 +33,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
   const [fuFor, setFuFor] = useState<any>(null), [lostFor, setLostFor] = useState<any>(null), [payFor, setPayFor] = useState<any>(null), [appFor, setAppFor] = useState<any>(null), [custFor, setCustFor] = useState<any>(null), [confirmFor, setConfirmFor] = useState<any>(null), [quoFor, setQuoFor] = useState<any>(null), [quoFormFor, setQuoFormFor] = useState<any>(null), [editFor, setEditFor] = useState<any>(null), [dispFor, setDispFor] = useState<any>(null)
   const isAdmin = me.role === 'admin'
   const { data: emps = [] } = useQuery({ queryKey: ['employees'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).in('role', ['admin', 'sales'])).data ?? [] })
-  const [view, setView] = useState<'list' | 'old'>(startFilter === 'old' ? 'old' : 'list'), [reorderFor, setReorderFor] = useState<any>(null)
+  const [view, setView] = useState<'list' | 'old' | 'disp'>(startFilter === 'old' ? 'old' : 'list'), [reorderFor, setReorderFor] = useState<any>(null)
   const [emp, setEmp] = useState(startFilter.startsWith('emp:') ? startFilter.slice(4) : ''), [tf, setTf] = useState(startFilter.startsWith('temp:') ? startFilter.slice(5) : ''), [att, setAtt] = useState(startFilter === 'notatt' ? '1' : ''), [fuF, setFuF] = useState(['late', 'due', 'today', 'later', 'none'].includes(startFilter) ? startFilter : startFu ? 'due' : ''), [notesFor, setNotesFor] = useState<any>(null), [openId, setOpenId] = useState(''), [newOnly, setNewOnly] = useState(startFilter === 'newtoday'), [hotel, setHotel] = useState(false), cfg = useSettings()
   async function setNeeded(r: any, v: string) { const { error } = await supabase.from('inquiries').update({ needed_by: v || null }).eq('id', r.id); if (error) setMsg(error.message); qc.invalidateQueries({ queryKey: ['inquiries'] }) }
   const pendFu = useQuery({ queryKey: ['followups', 'pending'], queryFn: async () => { const m = new Map<string, any>(); for (const d of ((await supabase.from('followups').select('id,inquiry_id,assigned_to,followup_type,scheduled_at,notes,updated_at').eq('status', 'Pending').order('scheduled_at').limit(1000)).data ?? []) as any[]) if (!m.has(d.inquiry_id)) m.set(d.inquiry_id, d); return m } })
@@ -42,7 +44,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
     queryKey: ['inquiries'],
     queryFn: async () => {
       const { data, error } = await supabase.from('inquiries')
-        .select('id,attended_at,created_at,needed_by,customer_id,inquiry_source,inquiry_number,assigned_to,inquiry_title,sales_stage,priority,inquiry_date,next_followup_at,updated_at,lost_reason,lost_note,packing_no,dispatched_at,customers(customer_name,phone_number,city),inquiry_items(product_name_snapshot,quantity,products(product_category)),assigned:employees!assigned_to(employee_name)')
+        .select('id,attended_at,created_at,needed_by,customer_id,inquiry_source,inquiry_number,assigned_to,inquiry_title,sales_stage,priority,inquiry_date,next_followup_at,updated_at,lost_reason,lost_note,packing_no,dispatched_at,customers(customer_name,phone_number,city),inquiry_items(product_name_snapshot,quantity,products(product_category)),dispatch_parts(status,dispatch_part_items(product_name,quantity)),assigned:employees!assigned_to(employee_name)')
         .is('archived_at', null).order('created_at', { ascending: false }).limit(200)
       if (error) throw error
       return data
@@ -54,7 +56,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
   // Hotel lock inquiry = at least one item from a "hotel lock" product category (RFID Hotel Locks, Hotel Lock Software)
   const isHotel = (r: any) => (r.inquiry_items ?? []).some((i: any) => { const p = Array.isArray(i.products) ? i.products[0] : i.products; return /hotel lock/i.test(p?.product_category ?? '') })
   const notAtt = (r: any) => !r.attended_at && !['Order Confirmed', 'Lost'].includes(r.sales_stage) && Date.now() - new Date(r.created_at).getTime() > ATT_HOURS * 3600000
-  const baseRows = data.filter((r: any) => !r.dispatched_at && (!att || notAtt(r)) && (!fuF || (fuF === 'due' ? ['late', 'today'].includes(fuState(r.id)) : fuState(r.id) === fuF)) && (!hotel || isHotel(r)) && (!newOnly || +new Date(r.created_at) >= new Date().setHours(0, 0, 0, 0)) && (!emp || r.assigned_to === emp) && (!tf || tempOf(r.needed_by, cfg.tempHotDays, cfg.tempWarmDays) === tf) &&
+  const baseRows = data.filter((r: any) => !fullySent(r) && (!att || notAtt(r)) && (!fuF || (fuF === 'due' ? ['late', 'today'].includes(fuState(r.id)) : fuState(r.id) === fuF)) && (!hotel || isHotel(r)) && (!newOnly || +new Date(r.created_at) >= new Date().setHours(0, 0, 0, 0)) && (!emp || r.assigned_to === emp) && (!tf || tempOf(r.needed_by, cfg.tempHotDays, cfg.tempWarmDays) === tf) &&
     JSON.stringify(r).toLowerCase().includes(q.toLowerCase()))
   const rows = stage ? baseRows.filter((r: any) => r.sales_stage === stage) : baseRows
   const colsAll = [...STAGES, ...[...new Set(data.map((r: any) => r.sales_stage))].filter((x: any) => !STAGES.includes(x))] as string[]
@@ -149,7 +151,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
 
   return (
     <section>
-      {(me.role === 'admin' || me.role === 'sales') && <div className="bar"><button className={view === 'list' && !hotel ? 'primary' : ''} onClick={() => { setView('list'); setHotel(false) }}>Inquiries</button><button className={view === 'list' && hotel ? 'primary' : ''} onClick={() => { setView('list'); setHotel(true) }}>🏨 Hotel locks</button><button className={view === 'old' ? 'primary' : ''} onClick={() => setView('old')}>Old customers</button></div>}
+      {(me.role === 'admin' || me.role === 'sales') && <div className="bar"><button className={view === 'list' && !hotel ? 'primary' : ''} onClick={() => { setView('list'); setHotel(false) }}>Inquiries</button><button className={view === 'list' && hotel ? 'primary' : ''} onClick={() => { setView('list'); setHotel(true) }}>🏨 Hotel locks</button><button className={view === 'disp' ? 'primary' : ''} onClick={() => setView('disp')}>📦 Dispatched orders</button><button className={view === 'old' ? 'primary' : ''} onClick={() => setView('old')}>Old customers</button></div>}
       {view === 'list' ? <>
       <div className="bar">
         <input placeholder="Search inquiries…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -169,7 +171,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
       </div>
       <InquiryBoard rows={rows} columns={stage ? [stage] : colsAll} allStages={STAGES} me={me} notes={latestNote.data} money={money.data} temp={(r: any) => tempOf(r.needed_by, cfg.tempHotDays, cfg.tempWarmDays)} version={dataUpdatedAt}
         onMove={(r, to) => changeStage(r, to)} onOpen={(r) => setOpenId(r.id)} />
-      </> : <OldCustomers me={me} onReorder={(c) => setReorderFor(c)} />}
+      </> : view === 'disp' ? <DispatchedOrders me={me} /> : <OldCustomers me={me} onReorder={(c) => setReorderFor(c)} />}
       {openRow && <div className="modal" onClick={() => setOpenId('')}><div style={{ maxWidth: 440, margin: 'auto' }} onClick={(e) => e.stopPropagation()}>
         {renderCard(openRow)}
         <button className="primary" style={{ width: '100%' }} onClick={() => setOpenId('')}>Close</button></div></div>}
