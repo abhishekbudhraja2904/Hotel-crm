@@ -14,7 +14,7 @@ export default function OldCustomers({ me, onReorder }: { me: any; onReorder: (c
   const isAdmin = me.role === 'admin', [emp, setEmp] = useState(''), [q, setQ] = useState(''), [open, setOpen] = useState<string | null>('due'), [adding, setAdding] = useState(false), [appFor, setAppFor] = useState<{ id: string; name: string } | null>(null), [added, setAdded] = useState(''), [hist, setHist] = useState<string | null>(null)
   const emps = useQuery({ queryKey: ['employees'], enabled: isAdmin, queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).in('role', ['admin', 'sales'])).data ?? [] })
   const orders = useQuery({ queryKey: ['old-customers'], queryFn: async () => {
-    const { data, error } = await supabase.from('inquiries').select('id,inquiry_number,customer_id,assigned_to,dispatched_at,updated_at,customers(customer_name,phone_number,city),assigned:employees!assigned_to(employee_name),inquiry_items(product_name_snapshot,quantity)').eq('sales_stage', 'Order Confirmed').order('updated_at', { ascending: false }).limit(3000)
+    const { data, error } = await supabase.from('inquiries').select('id,inquiry_number,customer_id,assigned_to,dispatched_at,updated_at,customers(customer_name,phone_number,city),assigned:employees!assigned_to(employee_name),inquiry_items(product_name_snapshot,quantity),dispatch_parts(part_no,status,sent_at,courier_name,docket_no)').eq('sales_stage', 'Order Confirmed').order('updated_at', { ascending: false }).limit(3000)
     if (error) throw error; return (data ?? []) as any[] } })
   const one = (x: any) => (Array.isArray(x) ? x[0] : x)
   const map = new Map<string, any>()
@@ -36,7 +36,10 @@ export default function OldCustomers({ me, onReorder }: { me: any; onReorder: (c
         <div className="row"><h3 style={{ margin: 0 }}>{c?.cu?.customer_name ?? 'Customer'}</h3><button className="link" onClick={() => setHist(null)}>Close</button></div>
         <div className="muted">{c?.cu?.city ? `${c.cu.city} · ` : ''}{mine.length} order{mine.length === 1 ? '' : 's'}, newest first</div>
         {mine.map((o: any) => <div key={o.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'grid', gap: 2 }}>
-          <div className="row"><b>{o.inquiry_number}</b><span className="muted">{fmtDate(new Date(o.dispatched_at ?? o.updated_at).toISOString().slice(0, 10))}{o.dispatched_at ? ' · dispatched' : ' · not dispatched yet'}</span></div>
+          <div className="row"><b>{o.inquiry_number}</b><span className="muted">{fmtDate(new Date(o.dispatched_at ?? o.updated_at).toISOString().slice(0, 10))}</span></div>
+          {(() => { const ps = [...(o.dispatch_parts ?? [])].sort((a: any, b: any) => a.part_no - b.part_no), sent = ps.filter((p: any) => p.status === 'dispatched'), all = o.dispatched_at || (ps.length > 0 && sent.length === ps.length)
+            return <><div style={{ fontWeight: 600, color: all ? '#3f6b4a' : '#8A6F52' }}>{all ? '✓ Dispatched' : sent.length ? `Partly dispatched (${sent.length} of ${ps.length} parts)` : 'Not dispatched yet'}</div>
+              {sent.map((p: any) => <div key={p.part_no} className="muted">Part {p.part_no} · sent {p.sent_at ? fmtDate(String(p.sent_at).slice(0, 10)) : ''}{p.courier_name ? ` · ${p.courier_name}` : ''}{p.docket_no ? ` · ${p.docket_no}` : ''}</div>)}</> })()}
           {(o.inquiry_items ?? []).map((i: any, x: number) => <div key={x}>{i.quantity ?? '?'} × {i.product_name_snapshot}</div>)}
           {!(o.inquiry_items ?? []).length && <div className="muted">No items recorded</div>}
           {isAdmin && one(o.assigned)?.employee_name && <div className="muted">Sold by {one(o.assigned).employee_name}</div>}
