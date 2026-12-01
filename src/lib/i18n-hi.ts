@@ -1,5 +1,11 @@
 // Hindi translations, matched on the exact English text shown on screen. Generated list; edit values freely.
 const HI: Record<string, string> = {
+  "✏️ Edit packing (admin)": "✏️ पैकिंग एडिट करें (एडमिन)",
+  "Edit packing": "पैकिंग एडिट करें",
+  "Packed by": "किसने पैक किया",
+  "Not packed yet": "अभी पैक नहीं हुआ",
+  "Packed on": "पैक होने का समय",
+  "Save changed quantities": "बदली हुई मात्रा सेव करें",
   "Tap to see all their orders ›": "उनके सभी ऑर्डर देखने के लिए टैप करें ›",
   "Repeat this order": "यही ऑर्डर दोबारा करें",
   "Packing not assigned yet": "पैकिंग अभी किसी को नहीं दी गई",

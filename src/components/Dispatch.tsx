@@ -17,6 +17,20 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
   const wl = useWorkload()
   const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).eq('role', 'service').order('employee_name')).data ?? [] })
   const settings = useSettings(), [rem2, setRem2] = useState<string | null>(null)
+  // admin: edit the packing (who packed it, whether / when) and lower the quantities of a part that is ready
+  const isAdm = me.role === 'admin', [ep, setEp] = useState<null | { packer: string; packed: boolean; at: string }>(null), [pe, setPe] = useState<Record<string, Record<string, string>>>({})
+  const allStaff = useQuery({ queryKey: ['employees', 'active-all'], enabled: isAdm, queryFn: async () => (await supabase.from('employees').select('id,employee_name,role').eq('active', true).order('employee_name')).data ?? [] })
+  const localIso = (d?: string | null) => { const x = d ? new Date(d) : new Date(); return new Date(+x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+  async function saveEp() {
+    if (!ep) return; if (ep.packed && !ep.packer) return setMsg('Choose who packed it.')
+    const { error } = await supabase.rpc('admin_edit_packing', { p_inq: inquiry.id, p_packer: ep.packer || null, p_packed: ep.packed, p_packed_at: ep.packed && ep.at ? new Date(ep.at).toISOString() : null })
+    setMsg(error ? error.message : 'Packing updated.'); if (!error) setEp(null); refresh()
+  }
+  async function saveReadyPart(p: any) {
+    const ed = pe[p.id] ?? {}, items = (p.dispatch_part_items ?? []).map((i: any) => ({ id: i.id, quantity: Number(ed[i.id] ?? i.quantity) }))
+    const { error } = await supabase.rpc('admin_edit_ready_part', { p_part: p.id, p_items: items })
+    setMsg(error ? error.message : 'Part updated.'); if (!error) setPe((x) => { const y = { ...x }; delete y[p.id]; return y }); refresh()
+  }
   async function saveRemind() { const h = Number(rem2 ?? pk.data?.pack_remind_hours ?? settings.packReminderHours); const { error } = await supabase.rpc('set_pack_reminder', { p_inq: inquiry.id, p_hours: h }); setMsg(error ? error.message : 'Reminder gap saved.'); qc.invalidateQueries({ queryKey: ['dispatch'] }) }
   async function cancelPacking() {
     if (!confirm('Cancel packing for this order? Anything marked ready (not yet dispatched) is taken back, the packer is told to stop, and reminders end.')) return
@@ -64,6 +78,14 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
         : pk.data.packer_id === me.id ? <button className="primary bigbtn go" onClick={packDone}>✅ Packing done (I packed it)</button>
         : <div className="bar"><label style={{ flex: 1 }}>Remind every (hours, until packing is done)<input type="number" min="0.5" max="72" step="0.5" value={rem2 ?? String(pk.data.pack_remind_hours ?? settings.packReminderHours)} onChange={(e) => setRem2(e.target.value)} /></label><button onClick={saveRemind}>Save</button></div>)}
       {canAct && !allSent && (pk.data?.packer_id || (parts.data ?? []).some((p: any) => p.status === 'ready')) && <div><button className="link" style={{ color: '#9b3b30' }} onClick={cancelPacking}>Cancel packing (made a mistake)</button></div>}
+      {isAdm && !ep && <div><button className="link" onClick={() => setEp({ packer: pk.data?.packer_id ?? '', packed: !!pk.data?.packed_at, at: localIso(pk.data?.packed_at) })}>✏️ Edit packing (admin)</button></div>}
+      {isAdm && ep && <div className="card" style={{ margin: 0, display: 'grid', gap: 6 }}>
+        <b>Edit packing</b>
+        <label>Packed by<select value={ep.packer} onChange={(e) => setEp({ ...ep, packer: e.target.value })}><option value="">Not assigned</option>{(allStaff.data ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.id === me.id ? '🙋 Myself' : t.employee_name}</option>)}</select></label>
+        <div className="bar"><button type="button" className={ep.packed ? 'primary' : ''} onClick={() => setEp({ ...ep, packed: true })}>Packed</button><button type="button" className={!ep.packed ? 'primary' : ''} onClick={() => setEp({ ...ep, packed: false })}>Not packed yet</button></div>
+        {ep.packed && <label>Packed on<input type="datetime-local" value={ep.at} max={localIso()} onChange={(e) => setEp({ ...ep, at: e.target.value })} /></label>}
+        {!ep.packed && <div className="muted">Choosing "Not packed yet" re-opens the packing, so the packer can mark it done again.</div>}
+        <div className="bar"><button className="primary" onClick={saveEp}>Save</button><button className="link" onClick={() => setEp(null)}>Cancel</button></div></div>}
       {bal.isLoading && <p className="empty">Loading…</p>}
       {bal.data && !bal.data.length && <p className="warnbox">This order has no catalogue products, so nothing can be dispatched from here. Use "Edit items" (admin) to add them.</p>}
       {bal.data && bal.data.length > 0 && <>
@@ -82,7 +104,10 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
         <div className="card" key={p.id} style={{ margin: 0 }}>
           <div className="row"><b>Part {p.part_no}</b><span className={`pill${p.status === 'dispatched' ? '' : ' Medium'}`}>{p.status === 'dispatched' ? `Dispatched ${fmtDate(p.sent_at)}` : 'Ready, store is collecting'}</span></div>
           <div className="muted">Marked ready {fmtDateTime(p.ready_at)}</div>
-          {(p.dispatch_part_items ?? []).map((i: any) => <div key={i.id}>{n(i.quantity)}{i.unit ? ` ${i.unit}` : ''} × {i.product_name}</div>)}
+          {(p.dispatch_part_items ?? []).map((i: any) => isAdm && p.status === 'ready'
+            ? <div key={i.id} className="bar"><input style={{ maxWidth: 90 }} inputMode="decimal" value={pe[p.id]?.[i.id] ?? String(Number(i.quantity))} onChange={(e) => setPe({ ...pe, [p.id]: { ...(pe[p.id] ?? {}), [i.id]: e.target.value.replace(/[^0-9.]/g, '') } })} /><span>{i.unit ? `${i.unit} × ` : '× '}{i.product_name}</span></div>
+            : <div key={i.id}>{n(i.quantity)}{i.unit ? ` ${i.unit}` : ''} × {i.product_name}</div>)}
+          {isAdm && p.status === 'ready' && pe[p.id] && <div className="bar"><button onClick={() => saveReadyPart(p)}>Save changed quantities</button><span className="muted">You can lower a quantity, or type 0 to remove an item.</span></div>}
           {p.status === 'ready' && canAct && <div style={{ display: 'grid', gap: 6 }}>
             <div className="bar">{['Courier', 'Porter', 'Self pickup'].map((h) => <button key={h} type="button" className={(v.how ?? 'Courier') === h ? 'primary' : ''} onClick={() => setDk({ ...dk, [p.id]: { ...v, how: h } })}>{h === 'Courier' ? '🚚 Courier' : h === 'Porter' ? '🛵 Porter' : '🙋 Self pickup'}</button>)}</div>
             {(v.how ?? 'Courier') === 'Courier' && <><label>Courier / shipping service *<input value={v.courier} onChange={(e) => setDk({ ...dk, [p.id]: { ...v, courier: e.target.value } })} /></label>
