@@ -1,5 +1,11 @@
 // Hindi translations, matched on the exact English text shown on screen. Generated list; edit values freely.
 const HI: Record<string, string> = {
+  "Packing not assigned yet": "पैकिंग अभी किसी को नहीं दी गई",
+  "Packed. Ready, the store is collecting": "पैक हो गया। तैयार, स्टोर ले जा रहा है",
+  "Packed. Waiting to be dispatched": "पैक हो गया। डिस्पैच का इंतज़ार",
+  "Your confirmed orders that are not fully dispatched yet. Tap an order to open its dispatch window.": "आपके कन्फर्म ऑर्डर जो अभी पूरे डिस्पैच नहीं हुए। डिस्पैच विंडो खोलने के लिए ऑर्डर पर टैप करें।",
+  "Nothing waiting to be packed or dispatched.": "पैक या डिस्पैच के लिए कुछ बाकी नहीं।",
+  "Search customer, city, inquiry or packing number": "ग्राहक, शहर, इन्क्वायरी या पैकिंग नंबर खोजें",
   "🏨 Hotel locks": "🏨 होटल लॉक",
   "+ Add old customer": "+ पुराना ग्राहक जोड़ें",
   "Add old customer": "पुराना ग्राहक जोड़ें",
