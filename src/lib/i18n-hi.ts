@@ -1,5 +1,7 @@
 // Hindi translations, matched on the exact English text shown on screen. Generated list; edit values freely.
 const HI: Record<string, string> = {
+  "Tap to see all their orders ›": "उनके सभी ऑर्डर देखने के लिए टैप करें ›",
+  "Repeat this order": "यही ऑर्डर दोबारा करें",
   "Packing not assigned yet": "पैकिंग अभी किसी को नहीं दी गई",
   "Packed. Ready, the store is collecting": "पैक हो गया। तैयार, स्टोर ले जा रहा है",
   "Packed. Waiting to be dispatched": "पैक हो गया। डिस्पैच का इंतज़ार",
