@@ -11,6 +11,18 @@ function useNotes() {
   return useQuery({ queryKey: KEY, refetchInterval: 30000, refetchOnWindowFocus: true, queryFn: async () => { const { data } = await supabase.from('notifications').select('id,kind,title,body,created_at,read_at').order('created_at', { ascending: false }).limit(60); return (data as any[]) ?? [] } })
 }
 function useRead() { const qc = useQueryClient(); return async (ids: string[] | null) => { await supabase.rpc('mark_notifications_read', { p_ids: ids }); qc.invalidateQueries({ queryKey: KEY }) } }
+// Keeps this phone linked to the signed-in person on the server. The phone can say "ON" while the server has forgotten it
+// (signed out, another person used the phone, or the phone service replaced the link), so this runs whenever the app opens.
+export async function syncPush(): Promise<boolean> {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return false
+    const reg = await navigator.serviceWorker.ready
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) }))
+    const j: any = sub.toJSON()
+    const { error } = await supabase.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })
+    return !error
+  } catch { return false }
+}
 // Turn phone notifications on or off for this phone / browser.
 function PhoneToggle() {
   const ok = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -39,6 +51,7 @@ function PhoneToggle() {
   return <div className="okbox" style={{ display: 'grid', gap: 6 }}>
     <b>Phone notifications: {on ? 'ON' : 'OFF'}</b>
     {on ? <button disabled={busy} onClick={turnOff}>Turn off on this phone</button> : <button className="primary" disabled={busy} onClick={turnOn}>Turn on notifications</button>}
+    {on && <button disabled={busy} onClick={async () => { setMsg(''); const linked = await syncPush(); try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('Hermora test', { body: 'If you can see this, your phone can show Hermora notifications.', icon: '/icon-192.png', vibrate: [400, 150, 400] }); setMsg(linked ? 'Test sent. This phone is linked to your account. If you did not see it, open the phone Settings, Apps, Hermora, Notifications and switch them on.' : 'Test sent, but this phone could not be linked to your account. Check your internet and try again.') } catch { setMsg('This phone would not show a notification. Open the phone Settings, Apps, Hermora, Notifications and switch them on.') } }}>Send a test notification</button>}
     {msg && <span className="muted">{msg}</span>}
   </div>
 }
@@ -56,6 +69,8 @@ const tone = (k: string) => (k === 'paid' ? '#6B8F72' : k === 'collect' ? '#3f6b
 export function Bell({ onOpen }: { onOpen?: (n: any) => void }) {
   const { data } = useNotes(), read = useRead(), [open, setOpen] = useState(false)
   const unread = (data ?? []).filter((n) => !n.read_at).length
+  // the number on the app icon (Home Screen / app menu) follows the unread count, where the phone supports it
+  useEffect(() => { try { const nv: any = navigator; if (unread > 0) nv.setAppBadge?.(unread); else nv.clearAppBadge?.() } catch { /* not supported */ } }, [unread])
   return <>
     <button aria-label="Notifications" onClick={() => setOpen(true)} style={{ position: 'relative', fontSize: 20, padding: '0 8px', background: 'none', color: 'inherit', border: 0, marginLeft: 8 }}>🔔{unread > 0 && <span style={{ position: 'absolute', top: -6, right: -2, background: '#9b3b30', color: '#fff', borderRadius: 10, fontSize: 11, padding: '1px 6px', fontWeight: 700 }}>{unread}</span>}</button>
     {open && <div className="modal" onClick={() => setOpen(false)}><div className="card" onClick={(e) => e.stopPropagation()}>

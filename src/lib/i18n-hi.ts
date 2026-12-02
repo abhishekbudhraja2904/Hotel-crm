@@ -1,5 +1,6 @@
 // Hindi translations, matched on the exact English text shown on screen. Generated list; edit values freely.
 const HI: Record<string, string> = {
+  "Send a test notification": "टेस्ट नोटिफिकेशन भेजें",
   "📦 Dispatched orders": "📦 डिस्पैच हुए ऑर्डर",
   "Dispatched orders": "डिस्पैच हुए ऑर्डर",
   "No dispatched orders yet.": "अभी कोई डिस्पैच हुआ ऑर्डर नहीं।",

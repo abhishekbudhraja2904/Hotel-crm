@@ -11,7 +11,7 @@ import Team from './components/Team'
 import Attendance from './components/Attendance'
 import Inventory from './components/Inventory'
 import SalesPacking from './components/SalesPacking'
-import { Bell, NotifyPopup } from './components/Notifications'
+import { Bell, NotifyPopup, syncPush } from './components/Notifications'
 import { notifyTab } from './lib/notifyTarget'
 import LangSwitch from './components/LangSwitch'
 import Settings from './components/Settings'
@@ -49,6 +49,12 @@ function Shell({ session }: { session: any }) {
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', v) }
   }, [me?.id, me?.active, !!cs.data, manual])
   useEffect(() => { if (me?.active) { const t = setTimeout(() => maybeAutoDownload(me), 4000); return () => clearTimeout(t) } }, [me?.id])
+  // Every time the app opens (and whenever it comes back to the front) the phone is re-linked to the signed-in person for phone notifications.
+  useEffect(() => {
+    if (!me?.active) return
+    syncPush(); const v = () => { if (document.visibilityState === 'visible') syncPush() }
+    document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
+  }, [me?.id, me?.active])
   // On sign-out, unlink this phone from phone alerts, so the next person who signs in here never gets this person's alerts.
   const signOut = async () => {
     try { await supabase.rpc('clock_out') } catch {}
