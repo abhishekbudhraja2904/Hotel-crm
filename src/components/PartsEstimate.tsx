@@ -61,12 +61,15 @@ function Estimate({ parts }: { parts: Part[] }) {
     const name = `Spare-parts-estimate${who.trim() ? '_' + who.trim().replace(/[^\w-]+/g, '_') : ''}.pdf`
     return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), name }
   }
+  const missing = () => (!who.trim() ? 'Please enter the customer name.' : !phone.trim() ? 'Please enter the customer phone number.' : !city.trim() ? 'Please enter the city.' : '')
   async function download() {
+    const m = missing(); if (m) return setMsg(m)
     setBusy(true); setMsg('')
     try { const f = await build(); const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg(`Downloaded ${f.name}. Look in your Downloads folder.`) } catch (x: any) { setMsg('Could not make the PDF: ' + (x?.message ?? x)) }
     setBusy(false)
   }
   async function share() {
+    const m = missing(); if (m) return setMsg(m)
     setMsg('')
     try {
       const f = await build(), file = new File([f.blob], f.name, { type: 'application/pdf' })
@@ -78,10 +81,10 @@ function Estimate({ parts }: { parts: Part[] }) {
   const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setPhone(''); setCity(''); setPick(''); setMsg('') }
   return <div style={{ display: 'grid', gap: 10 }}>
     <div className="card"><b>Spare parts estimate</b><span className="muted">Tap + on each part that is needed. The total is only an estimate and is not saved.</span>
-      <label>Customer (optional, type to search){cust.isError && <span className="msg">Could not load the customer list. Type the name below.</span>}<Sel value={pick} onChange={(e) => { const c = (cust.data ?? []).find((x) => x.id === e.target.value); setPick(e.target.value); setWho(c?.customer_name ?? ''); setPhone(c?.phone ?? ''); setCity(c?.city ?? '') }}><option value="">Not chosen</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.city ? ` · ${c.city}` : ''}</option>)}</Sel></label>
-      <label>Customer name<input value={who} onChange={(e) => { setWho(e.target.value); setPick('') }} placeholder="Or type a name" /></label>
-      <label>Phone number<input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-      <label>City<input value={city} onChange={(e) => setCity(e.target.value)} /></label>
+      <label>Find a customer (type to search){cust.isError && <span className="msg">Could not load the customer list. Type the name below.</span>}<Sel value={pick} onChange={(e) => { const c = (cust.data ?? []).find((x) => x.id === e.target.value); setPick(e.target.value); setWho(c?.customer_name ?? ''); setPhone(c?.phone ?? ''); setCity(c?.city ?? '') }}><option value="">Not chosen</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.city ? ` · ${c.city}` : ''}</option>)}</Sel></label>
+      <label>Customer name *<input value={who} onChange={(e) => { setWho(e.target.value); setPick('') }} placeholder="Or type a name" /></label>
+      <label>Phone number *<input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+      <label>City *<input value={city} onChange={(e) => setCity(e.target.value)} /></label>
       <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a part…" />
     </div>
     {shown.map((p) => { const n = qty[p.id] ?? 0, unset = p.price == null; return <div className="card" key={p.id} style={{ borderColor: n > 0 ? 'var(--accent)' : undefined }}>
