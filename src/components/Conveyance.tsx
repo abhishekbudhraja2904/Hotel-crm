@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { inr } from '../lib/money'
@@ -47,15 +48,15 @@ export default function Conveyance({ me }: { me: any }) {
     {!isAdmin && (adding
       ? <form className="card" onSubmit={addOther}><b>Other expense (not for a job)</b>
           <label>Date<input type="date" value={eday} max={isoDate()} onChange={(e) => setEday(e.target.value)} /></label>
-          <label>Type<select value={cat} onChange={(e) => setCat(e.target.value)}>{['Spare part / material', 'Courier / parcel', 'Tools', 'Food / stay', 'Other'].map((m) => <option key={m}>{m}</option>)}</select></label>
+          <label>Type<Sel value={cat} onChange={(e) => setCat(e.target.value)}>{['Spare part / material', 'Courier / parcel', 'Tools', 'Food / stay', 'Other'].map((m) => <option key={m}>{m}</option>)}</Sel></label>
           <label>What was it spent on? (needed)<textarea required rows={2} value={rsn} onChange={(e) => setRsn(e.target.value)} placeholder="Example: bought a 5A fuse at Jhansi for the Siddhivinayak job" /></label>
           <label>Amount (₹)<input required inputMode="decimal" value={eamt} onChange={(e) => setEamt(e.target.value)} /></label>
           <button className="primary" disabled={busy}>Send for approval</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancel</button></form>
       : <button className="primary" onClick={() => setAdding(true)}>+ Other expense (not for a job)</button>)}
     <div className="bar">
       <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
-      {isAdmin && techs.length > 1 && <select value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{techs.map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</select>}
-      <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All</option>{['Pending', 'Approved', 'Paid', 'Rejected'].map((s) => <option key={s}>{s}</option>)}</select>
+      {isAdmin && techs.length > 1 && <Sel value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{techs.map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</Sel>}
+      <Sel value={st} onChange={(e) => setSt(e.target.value)}><option value="">All</option>{['Pending', 'Approved', 'Paid', 'Rejected'].map((s) => <option key={s}>{s}</option>)}</Sel>
     </div>
     <div className="card" style={{ margin: 0 }}>
       <div className="row"><span>Waiting for approval</span><b>{inr(sum('Pending'))}</b></div>

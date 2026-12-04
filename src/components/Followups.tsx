@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import ScheduleFollowup from './ScheduleFollowup'
@@ -52,7 +53,7 @@ export default function Followups({ me }: { me: any }) {
         <div className="muted">{r.followup_type} · {fmtDateTime(r.scheduled_at)} {r.notes && `· ${r.notes}`}</div>
         {lastOf.get(r.inquiry_id) && <div className="muted">Last follow-up: <b>{lastOf.get(r.inquiry_id).outcome ?? 'Done'}</b> · {fmtDateTime(lastOf.get(r.inquiry_id).completed_at)}</div>}
         <div className="row">
-          <select value={outcome[r.id] || 'Connected'} onChange={(e) => setOutcome({ ...outcome, [r.id]: e.target.value })}>{OUTCOMES.map((o) => <option key={o}>{o}</option>)}</select>
+          <Sel value={outcome[r.id] || 'Connected'} onChange={(e) => setOutcome({ ...outcome, [r.id]: e.target.value })}>{OUTCOMES.map((o) => <option key={o}>{o}</option>)}</Sel>
           <button className="primary" onClick={() => complete(r)}>Done</button>
         </div>
         <div className="row"><button className="link" onClick={() => reschedule(r)}>Reschedule</button><button className="link" onClick={() => cancel(r)}>Cancel</button></div>
@@ -60,7 +61,7 @@ export default function Followups({ me }: { me: any }) {
   return (
     <section>
       {msg && <p className="msg">{msg}</p>}
-      {isAdmin && <select value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff ({all.filter((r: any) => +new Date(r.scheduled_at) <= end).length} due)</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name} ({all.filter((r: any) => r.assigned_to === x.id && +new Date(r.scheduled_at) <= end).length} due)</option>)}</select>}
+      {isAdmin && <Sel value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff ({all.filter((r: any) => +new Date(r.scheduled_at) <= end).length} due)</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name} ({all.filter((r: any) => r.assigned_to === x.id && +new Date(r.scheduled_at) <= end).length} due)</option>)}</Sel>}
       {next && <ScheduleFollowup me={me} inquiryId={next.inquiry_id} assignedTo={next.assigned_to} canSkip title="Done. When is the next follow-up?" who={next.inquiries?.customers} onClose={() => setNext(null)} />}
       {resFor && <div className="modal"><div className="card"><h3 style={{ margin: 0 }}>Reschedule follow-up</h3><WhoFor c={resFor.inquiries?.customers} />
         <label>New date and time<DateTimeField value={resWhen} onChange={setResWhen} /></label>

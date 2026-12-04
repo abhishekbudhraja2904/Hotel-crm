@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useSettings, saveSetting } from '../lib/settings'
@@ -41,7 +42,7 @@ export function ServiceDesk({ me }: { me: any }) {
   async function save(id: string) { const e = await saveSetting('serviceDeskId', id || '', me.id); setMsg(e ?? 'Saved.'); qc.invalidateQueries({ queryKey: ['service-desk'] }) }
   return <div className="card"><h3 style={{ margin: 0 }}>Service desk</h3>
     <p className="muted" style={{ margin: 0 }}>One sales employee who takes every service call, software and technical. They see all tickets and repair boxes, open them, keep software tickets themselves and give technical ones to a technician. They are told about every new ticket.</p>
-    <label>Service desk employee<select value={cur.data?.id ?? ''} onChange={(e) => save(e.target.value)}><option value="">Nobody</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name} ({x.role})</option>)}</select></label>
+    <label>Service desk employee<Sel value={cur.data?.id ?? ''} onChange={(e) => save(e.target.value)}><option value="">Nobody</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name} ({x.role})</option>)}</Sel></label>
     {msg && <p className="msg">{msg}</p>}</div>
 }
 export function PaymentRules({ me }: { me: any }) {
@@ -106,7 +107,7 @@ export function StaffRules({ me }: { me: any }) {
     {list.data && !list.data.length && <p className="empty">No other staff yet.</p>}
     {list.data?.map((e) => <div key={e.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'grid', gap: 6 }}>
       <b>{e.employee_name}</b>
-      <select value={e.role} onChange={(x) => role(e, x.target.value)}><option value="sales">Sales executive</option><option value="service">Installation / service</option><option value="service_admin">Service admin (view only)</option></select>
+      <Sel value={e.role} onChange={(x) => role(e, x.target.value)}><option value="sales">Sales executive</option><option value="service">Installation / service</option><option value="service_admin">Service admin (view only)</option></Sel>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexDirection: 'row', color: 'inherit', fontSize: 14 }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={!!e.office_only} onChange={(x) => office(e, x.target.checked)} />Must clock in on office network</label></div>)}
     {msg && <p className="msg">{msg}</p>}</div>
 }
@@ -134,7 +135,7 @@ export function SoldTogether({ me }: { me: any }) {
     <p className="muted" style={{ margin: 0 }}>Give products a group in the catalogue (for example Kettle, Tray). When someone picks a product from one group on an inquiry or quotation, a row for the paired group is added and they only choose the model.</p>
     {s.soldTogether.map((p, i) => <div className="row" key={i}><span>{p[0]} ↔ {p[1]}</span><button className="link" onClick={() => put(s.soldTogether.filter((_, x) => x !== i))}>Remove</button></div>)}
     {!s.soldTogether.length && <p className="empty">Nothing paired yet.</p>}
-    <div className="bar"><select value={a} onChange={(e) => setA(e.target.value)}><option value="">Group…</option>{fams.data?.map((f) => <option key={f}>{f}</option>)}</select><select value={b} onChange={(e) => setB(e.target.value)}><option value="">Sold with…</option>{fams.data?.map((f) => <option key={f}>{f}</option>)}</select><button onClick={add}>Add</button></div>
+    <div className="bar"><Sel value={a} onChange={(e) => setA(e.target.value)}><option value="">Group…</option>{fams.data?.map((f) => <option key={f}>{f}</option>)}</Sel><Sel value={b} onChange={(e) => setB(e.target.value)}><option value="">Sold with…</option>{fams.data?.map((f) => <option key={f}>{f}</option>)}</Sel><button onClick={add}>Add</button></div>
     {msg && <p className="msg">{msg}</p>}</div>
 }
 
@@ -146,8 +147,8 @@ export function LockMortis({ me }: { me: any }) {
   const m = s.mortis
   return <div className="card"><h3 style={{ margin: 0 }}>Lock mortis</h3>
     <p className="muted" style={{ margin: 0 }}>Every lock normally has the standard mortis. When a sales person picks another mortis on a lock, that mortis is taken from the spare parts when the order is dispatched, and the standard mortis goes back into the spare parts.</p>
-    <label>Products in this category are locks<select value={m.category} onChange={(e) => put('mortisCategory', e.target.value)}><option value="">None (feature off)</option>{s.categories.map((c) => <option key={c}>{c}</option>)}</select></label>
-    <label>The standard mortis is the spare part<select value={m.standardId} onChange={(e) => put('standardMortisId', e.target.value)}><option value="">Choose…</option>{spares.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    <label>Products in this category are locks<Sel value={m.category} onChange={(e) => put('mortisCategory', e.target.value)}><option value="">None (feature off)</option>{s.categories.map((c) => <option key={c}>{c}</option>)}</Sel></label>
+    <label>The standard mortis is the spare part<Sel value={m.standardId} onChange={(e) => put('standardMortisId', e.target.value)}><option value="">Choose…</option>{spares.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Sel></label>
     <div><b>Mortis that can be chosen instead</b></div>
     {spares.data?.filter((p) => p.id !== m.standardId).map((p) => <label key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexDirection: 'row', color: 'inherit', fontSize: 14 }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={m.optionIds.includes(p.id)} onChange={(e) => put('mortisOptionIds', e.target.checked ? [...m.optionIds, p.id] : m.optionIds.filter((x) => x !== p.id))} />{p.name}</label>)}
     {msg && <p className="msg">{msg}</p>}</div>

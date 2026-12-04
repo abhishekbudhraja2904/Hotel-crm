@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 const iso = (d: number) => new Date(Date.now() - d * 86400000).toISOString()
@@ -47,7 +48,7 @@ export default function Insights() {
       {reorder.data?.map((p) => <div className="card" key={p.product_id} style={{ borderLeftColor: p.weeks < 3 ? '#9b3b30' : '#8A6F52' }}><div className="row"><b>{p.product_name}</b><span className={`pill${p.weeks < 3 ? ' Urgent' : ' Medium'}`}>about {p.weeks.toFixed(1)} weeks left</span></div>
         <div className="muted">Selling about {Math.round(p.rate)} a week (last 8 weeks). {Number(p.free).toLocaleString('en-IN')} free.</div></div>)}
       <h3>Customers to check in with</h3>
-      <label>Last order was more than<select value={quiet} onChange={(e) => setQuiet(e.target.value)}><option value="90">3 months ago</option><option value="180">6 months ago</option><option value="365">1 year ago</option></select></label>
+      <label>Last order was more than<Sel value={quiet} onChange={(e) => setQuiet(e.target.value)}><option value="90">3 months ago</option><option value="180">6 months ago</option><option value="365">1 year ago</option></Sel></label>
       {repeat.data && !rep.length && <p className="empty">Nobody yet.</p>}
       {rep.map((x, k) => <div className="card" key={k}><div className="row"><b>{x.name}</b><span className="muted">{x.n} order{x.n > 1 ? 's' : ''} · last {fmt(x.last)}</span></div>{x.phone && <a href={`tel:${x.phone}`}>{x.phone}</a>}</div>)}
     </section>

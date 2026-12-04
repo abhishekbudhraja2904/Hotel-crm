@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import ScheduleFollowup from './ScheduleFollowup'
@@ -35,7 +36,7 @@ export default function FollowupInline({ me, inquiry, f, last }: { me: any; inqu
       {f.notes && <div className="muted">{f.notes}</div>}
       {last && <div className="muted">Last follow-up: <b>{last.outcome ?? 'Done'}</b> · {fmtDateTime(last.completed_at)}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
-        <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>{OUTCOMES.map((o: string) => <option key={o}>{o}</option>)}</select>
+        <Sel value={outcome} onChange={(e) => setOutcome(e.target.value)}>{OUTCOMES.map((o: string) => <option key={o}>{o}</option>)}</Sel>
         <button className="primary" onClick={complete}>Done</button>
       </div>
       <div style={{ display: 'flex', gap: 14 }}><button className="link" onClick={openRes}>Reschedule</button><button className="link" onClick={cancel}>Cancel</button></div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { supabase } from '../lib/supabase'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -35,7 +36,7 @@ export default function EditJob({ kind, row, onClose }: { kind: 'installation' |
         <label>Title<input value={f.title} onChange={set('title')} /></label>
         <label>Site<input value={f.site} onChange={set('site')} /></label>
         <label>Details<textarea rows={3} value={f.details} onChange={set('details')} /></label>
-        <label>Priority<select value={f.priority} onChange={set('priority')}><option>Low</option><option>Medium</option><option>High</option></select></label>
+        <label>Priority<Sel value={f.priority} onChange={set('priority')}><option>Low</option><option>Medium</option><option>High</option></Sel></label>
       </>}
       {kind === 'installation' && <>
         <label>Site<input value={f.site} onChange={set('site')} /></label>

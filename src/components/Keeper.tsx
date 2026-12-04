@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 // Admin only: hand the job of updating stock to ONE person.
@@ -19,7 +20,7 @@ export default function Keeper({ me, onClose, onDone }: { me: any; onClose: () =
     <div className="modal"><div className="card">
       <h3 style={{ margin: 0 }}>Hand over stock updating</h3>
       <p className="muted" style={{ margin: 0 }}>Only this one person (and you) can add stock, correct counts and dispatch. Everyone else can only look. Handing over to someone new replaces the earlier person.</p>
-      <label>Who?<select value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">Choose…</option>{emps.data?.filter((x: any) => x.id !== me.id).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+      <label>Who?<Sel value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">Choose…</option>{emps.data?.filter((x: any) => x.id !== me.id).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
       {opt('once', 'Just one update', 'Works for ONE action (one stock receipt, or one dispatch), then stops.')}
       {opt('until', 'For a few days', 'Works until the number of days below is over.')}
       {mode === 'until' && <label>Number of days<input type="number" min="1" value={days} onChange={(e) => setDays(e.target.value)} /></label>}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { supabase } from '../lib/supabase'
 import { useSettings } from '../lib/settings'
 // Add or edit a product. Admin also sees Remove / Delete.
@@ -23,7 +24,7 @@ export default function ProductForm({ product, isAdmin, onClose, onDone }: { pro
     <div className="modal"><form className="card" onSubmit={save}>
       <h3 style={{ margin: 0 }}>{product ? 'Edit product' : 'Add product'}</h3>
       <label>Name<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label>Category<select value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
+      <label>Category<Sel value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</Sel></label>
       <label>Product code (optional)<input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></label>
       <label>Counted in (for example pcs, sets, cards)<input value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} /></label>
       <label>Warn me when free stock goes down to<input type="number" min="0" value={f.low} onChange={(e) => setF({ ...f, low: e.target.value })} /></label>

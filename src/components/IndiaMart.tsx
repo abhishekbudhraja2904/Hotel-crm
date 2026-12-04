@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useSettings, saveSetting } from '../lib/settings'
@@ -216,10 +217,10 @@ export function IndiaMartIntake({ me }: { me: any }) {
   return <div className="card"><h3 style={{ margin: 0 }}>IndiaMART leads from Gmail</h3>
     <p className="muted" style={{ margin: 0 }}>Each IndiaMART lead email in the company Gmail becomes an inquiry here, with the customer added, and the person is told at once. Employees in Cc of the email get the lead (taking turns if there are several); if none of them is found here, the person below gets it.</p>
     <label>Who receives a lead when nobody is in Cc
-      <select value={assignee} onChange={(e) => put('indiamartAssignee', e.target.value)}>
+      <Sel value={assignee} onChange={(e) => put('indiamartAssignee', e.target.value)}>
         <option value="">Admin (default)</option>
         {(emps.data ?? []).filter((e: any) => e.active && e.role !== 'service_admin').map((e: any) => <option key={e.id} value={e.id}>{e.employee_name}</option>)}
-      </select></label>
+      </Sel></label>
     <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexDirection: 'row', color: 'inherit', fontSize: 14 }}>
       <input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={paused} onChange={(e) => put('indiamartPaused', e.target.checked)} />Pause (stop creating inquiries from emails)</label>
     <button className="primary" onClick={copy} disabled={!sec.data}>Copy the Gmail script</button>

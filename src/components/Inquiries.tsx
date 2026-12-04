@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useSettings } from '../lib/settings'
@@ -126,7 +127,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
           {r.sales_stage === 'Order Confirmed' && (() => { const m = money.data?.[r.id]; return <div className="row"><div className="muted">{r.packing_no ? <>Packing no. <b>{r.packing_no}</b></> : null}{m?.due && m.status !== 'Paid in full' ? ` · payment due ${fmtDate(m.due)}` : ''}</div><span style={{ display: 'flex', gap: 8 }}><button onClick={() => setPayFor(r)}>Payments</button>{me.role !== 'service' && <button onClick={() => setDispFor(r)}>Dispatch</button>}</span></div> })()}
           {r.sales_stage === 'Lost' && r.lost_reason && <div className="muted">Lost: {r.lost_reason}{r.lost_note ? ` · ${r.lost_note}` : ''}</div>}
           <div style={{ display: 'grid', gap: 8 }}>
-            <select value={r.sales_stage} onChange={(e) => changeStage(r, e.target.value)}>{(STAGES.includes(r.sales_stage) ? STAGES : [...STAGES, r.sales_stage]).map((s: string) => <option key={s}>{s}</option>)}</select>
+            <Sel value={r.sales_stage} onChange={(e) => changeStage(r, e.target.value)}>{(STAGES.includes(r.sales_stage) ? STAGES : [...STAGES, r.sales_stage]).map((s: string) => <option key={s}>{s}</option>)}</Sel>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button onClick={() => setFuFor(r)}>+ Follow-up</button>
               <button onClick={() => setNotesFor(r)}>📝 Notes</button>
@@ -141,7 +142,7 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
                 {(isAdmin || (me.role === 'sales' && r.sales_stage !== 'Order Confirmed')) && <button onClick={() => setEditFor(r)}>Edit items</button>}
                 {isAdmin && <button onClick={() => archive(r)}>Archive</button>}
                 {(isAdmin || (me.role === 'sales' && r.sales_stage !== 'Order Confirmed' && !r.packing_no && !r.dispatched_at)) && <button onClick={() => del(r)} style={{ color: '#9b3b30' }}>Delete</button>}
-                {isAdmin && <label style={{ gridColumn: '1 / -1' }}>Assigned to<select value={r.assigned_to ?? ''} onChange={(e) => reassign(r, e.target.value)}><option value="">Unassigned</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>}
+                {isAdmin && <label style={{ gridColumn: '1 / -1' }}>Assigned to<Sel value={r.assigned_to ?? ''} onChange={(e) => reassign(r, e.target.value)}><option value="">Unassigned</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>}
               </div>
             </details>
           </div>
@@ -155,11 +156,11 @@ export default function Inquiries({ me, startFu = false, startFilter = '' }: { m
       {view === 'list' ? <>
       <div className="bar">
         <input placeholder="Search inquiries…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All stages</option>{STAGES.map((s) => <option key={s}>{s}</option>)}</select>
-        <select value={fuF} onChange={(e) => setFuF(e.target.value)}><option value="">All follow-ups</option><option value="due">Due today + overdue</option><option value="late">Overdue</option><option value="today">Due today</option><option value="later">Upcoming</option><option value="none">No follow-up set</option></select>
-        <select value={tf} onChange={(e) => setTf(e.target.value)}><option value="">Hot / Warm / Cold</option><option value="Hot">🔥 Hot</option><option value="Warm">🌤 Warm</option><option value="Cold">❄️ Cold</option><option value="None">No date set</option></select>
+        <Sel value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All stages</option>{STAGES.map((s) => <option key={s}>{s}</option>)}</Sel>
+        <Sel value={fuF} onChange={(e) => setFuF(e.target.value)}><option value="">All follow-ups</option><option value="due">Due today + overdue</option><option value="late">Overdue</option><option value="today">Due today</option><option value="later">Upcoming</option><option value="none">No follow-up set</option></Sel>
+        <Sel value={tf} onChange={(e) => setTf(e.target.value)}><option value="">Hot / Warm / Cold</option><option value="Hot">🔥 Hot</option><option value="Warm">🌤 Warm</option><option value="Cold">❄️ Cold</option><option value="None">No date set</option></Sel>
         {isAdmin && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={!!att} onChange={(e) => setAtt(e.target.checked ? '1' : '')} />Not attended</label>}
-        {isAdmin && <select value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select>}
+        {isAdmin && <Sel value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel>}
         <button className="primary" onClick={() => setOpen(true)}>+ Add inquiry</button>
       </div>
       {msg && <p className="msg">{msg}</p>}
@@ -228,9 +229,9 @@ function NewInquiry({ me, emps, onClose }: { me: any; emps: any[]; onClose: () =
       <ItemsEditor rows={rows} onChange={setRows} />
       <label>Date the customer needs the order (optional)<DateField value={needed} onChange={setNeeded} ariaLabel="Needed by" /></label>
       <label>Title / notes<input value={f.title} onChange={set('title')} /></label>
-      <label>Priority<select value={f.priority} onChange={set('priority')}>{['Low','Medium','High','Urgent'].map((p) => <option key={p}>{p}</option>)}</select></label>
-      <label>Source<select value={source} onChange={set('source')}>{SRC.map((p) => <option key={p}>{p}</option>)}</select></label>
-      {emps.length > 0 && <label>Assign to<select value={f.assign} onChange={set('assign')}>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>}
+      <label>Priority<Sel value={f.priority} onChange={set('priority')}>{['Low','Medium','High','Urgent'].map((p) => <option key={p}>{p}</option>)}</Sel></label>
+      <label>Source<Sel value={source} onChange={set('source')}>{SRC.map((p) => <option key={p}>{p}</option>)}</Sel></label>
+      {emps.length > 0 && <label>Assign to<Sel value={f.assign} onChange={set('assign')}>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>}
       {err && <p className="msg">{err}</p>}
       <div className="row"><button type="button" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
     </form></div>

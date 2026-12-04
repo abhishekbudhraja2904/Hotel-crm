@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate } from '../lib/dates'
@@ -121,9 +122,9 @@ function Editor({ me, initial, onClose, onSaved }: { me: any; initial: any; onCl
         <label>Caption under the picture (optional)<input value={b.caption ?? ''} onChange={(e) => set({ caption: e.target.value })} placeholder="Shubh Dhanteras from Team OFORTT" /></label>
       </> : <>
         <label>Festival
-          <select value={b.festival ?? 'diwali'} onChange={(e) => { const f = FESTIVALS[e.target.value]; set({ festival: e.target.value, title: f.title, caption: f.caption }) }}>
+          <Sel value={b.festival ?? 'diwali'} onChange={(e) => { const f = FESTIVALS[e.target.value]; set({ festival: e.target.value, title: f.title, caption: f.caption }) }}>
             {Object.entries(FESTIVALS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
-          </select></label>
+          </Sel></label>
         <label>Headline (the customer's name is added after it)<input value={b.title ?? ''} onChange={(e) => set({ title: e.target.value })} /></label>
         <label>Message<input value={b.caption ?? ''} onChange={(e) => set({ caption: e.target.value })} /></label>
         <div style={{ background: fest.bg, color: '#fff', borderRadius: 16, padding: 18, maxWidth: 340 }}>
@@ -135,9 +136,9 @@ function Editor({ me, initial, onClose, onSaved }: { me: any; initial: any; onCl
       </>}
 
       <label>Button
-        <select value={b.button} onChange={(e) => set({ button: e.target.value })}>
+        <Sel value={b.button} onChange={(e) => set({ button: e.target.value })}>
           {Object.entries(BUTTONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select></label>
+        </Sel></label>
       <div className="muted" style={{ marginTop: -6 }}>Call and WhatsApp go to each customer's own OFORTT contact.</div>
       <div className="bar">
         <label style={{ flex: 1 }}>Show from<input type="date" value={b.starts_on} onChange={(e) => set({ starts_on: e.target.value })} /></label>

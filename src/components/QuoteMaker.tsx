@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate, isoDate } from '../lib/dates'
@@ -116,7 +117,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
       <p className="muted" style={{ margin: 0 }}>Fill this in, type the prices, and download the OFORT quotation as a PDF. Prices are not saved anywhere; only the history of which quotation was made is kept.</p>
 
       <div className="card"><b>Customer</b>
-        <label>For which inquiry (optional, fills the customer)<select value={d.inquiry} onChange={(e) => pickInquiry(e.target.value)}><option value="">Not linked to an inquiry</option>{(inqs.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.inquiry_number} · {one(r.customers)?.customer_name} · {r.sales_stage}</option>)}</select></label>
+        <label>For which inquiry (optional, fills the customer)<Sel value={d.inquiry} onChange={(e) => pickInquiry(e.target.value)}><option value="">Not linked to an inquiry</option>{(inqs.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.inquiry_number} · {one(r.customers)?.customer_name} · {r.sales_stage}</option>)}</Sel></label>
         {field('Customer name', 'custName', 'e.g. Mr. Deepak Mehra')}
         {field('Hotel / property name', 'property', 'e.g. Hotel Siddhivinayak')}
         {field('City', 'city', 'e.g. Jhansi')}

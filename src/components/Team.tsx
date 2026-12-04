@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 export default function Team() {
@@ -50,7 +51,7 @@ export default function Team() {
         <label>Name<input required value={f.name} onChange={set('name')} /></label>
         <label>Email<input type="email" required value={f.email} onChange={set('email')} /></label>
         <label>Temporary password (8+ characters)<input type="text" minLength={8} required value={f.password} onChange={set('password')} /></label>
-        <label>Role<select value={f.role} onChange={set('role')}><option value="sales">Sales executive</option><option value="service">Installation / service</option><option value="service_admin">Service admin (view only)</option><option value="admin">Administrator</option></select></label>
+        <label>Role<Sel value={f.role} onChange={set('role')}><option value="sales">Sales executive</option><option value="service">Installation / service</option><option value="service_admin">Service admin (view only)</option><option value="admin">Administrator</option></Sel></label>
         <button className="primary" disabled={busy}>{busy ? 'Adding…' : 'Add employee'}</button>
       </form>
     </section>

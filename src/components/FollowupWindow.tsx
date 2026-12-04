@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDateTime } from '../lib/dates'
@@ -40,7 +41,7 @@ export default function FollowupWindow({ me, start, onClose }: { me: any; start:
   const loading = due.isLoading || done.isLoading, err = (due.error || done.error) as any
   return <div className="modal" onClick={onClose}><div className="card" style={{ maxWidth: 560, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
     <div className="row"><h3 style={{ margin: 0 }}>Follow-ups</h3><button className="link" onClick={onClose}>Close ✕</button></div>
-    {isAdmin && <select value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select>}
+    {isAdmin && <Sel value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{emps.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel>}
     <div className="bar"><button className={tab === 'due' ? 'primary' : ''} onClick={() => setTab('due')}>Due ({late.length + today.length})</button><button className={tab === 'done' ? 'primary' : ''} onClick={() => setTab('done')}>Done ({doneRows.length})</button></div>
     {loading && <p className="empty">Loading…</p>}{err && <p className="msg">{err.message}</p>}
     {tab === 'due' && !loading && <>

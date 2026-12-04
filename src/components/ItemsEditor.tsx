@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useSettings } from '../lib/settings'
@@ -50,10 +51,10 @@ export default function ItemsEditor({ rows, onChange, showPrice, keepOne }: { ro
     {rows.map((r, i) => { const inCat = prods.filter((p) => p.product_category === r.cat && (!r.fam || p.family === r.fam)), unit = prods.find((p) => p.id === r.pid)?.unit; return (
       <div className="card itemrow" key={r.key}>
         <div className="row"><b>Item {i + 1}</b>{(rows.length > 1 || !keepOne) && <button type="button" className="link" onClick={() => onChange(rows.filter((x) => x.key !== r.key))}>Remove</button>}</div>
-        <label>Category<select value={r.cat} onChange={(e) => e.target.value === KIT ? addKit(r.key) : set(r.key, { cat: e.target.value, pid: '', fam: undefined, mortis: '' })}><option value="">Choose…</option>{kitCategories.length > 0 && <option value={KIT}>{KIT} (adds all its items)</option>}{[...new Set([...(r.cat && !cats.includes(r.cat) ? [r.cat] : []), ...cats])].map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label>Product<select value={r.pid} disabled={!r.cat} onChange={(e) => pick(r.key, e.target.value)}><option value="">{r.cat ? (inCat.length ? 'Choose…' : 'No product in this category yet') : 'Choose a category first'}</option>{inCat.map((p) => <option key={p.id} value={p.id}>{p.product_name}</option>)}</select></label>
+        <label>Category<Sel value={r.cat} onChange={(e) => e.target.value === KIT ? addKit(r.key) : set(r.key, { cat: e.target.value, pid: '', fam: undefined, mortis: '' })}><option value="">Choose…</option>{kitCategories.length > 0 && <option value={KIT}>{KIT} (adds all its items)</option>}{[...new Set([...(r.cat && !cats.includes(r.cat) ? [r.cat] : []), ...cats])].map((c) => <option key={c}>{c}</option>)}</Sel></label>
+        <label>Product<Sel value={r.pid} disabled={!r.cat} onChange={(e) => pick(r.key, e.target.value)}><option value="">{r.cat ? (inCat.length ? 'Choose…' : 'No product in this category yet') : 'Choose a category first'}</option>{inCat.map((p) => <option key={p.id} value={p.id}>{p.product_name}</option>)}</Sel></label>
         {r.fam && !r.pid && <div className="muted">Always sold together: choose the {r.fam} model.</div>}
-        {mortis.category && r.cat === mortis.category && r.pid && mortisOpts.length > 0 && <label>Mortis<select value={r.mortis ?? ''} onChange={(e) => set(r.key, { mortis: e.target.value })}><option value="">Standard mortis</option>{mortisOpts.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+        {mortis.category && r.cat === mortis.category && r.pid && mortisOpts.length > 0 && <label>Mortis<Sel value={r.mortis ?? ''} onChange={(e) => set(r.key, { mortis: e.target.value })}><option value="">Standard mortis</option>{mortisOpts.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Sel></label>}
         <div className="bar">
           <label style={{ flex: 1 }}>Quantity{unit ? ` (${unit})` : ''}<input type="number" inputMode="decimal" min="0" step="any" value={r.qty} onChange={(e) => setQty(r.key, e.target.value)} /></label>
           {showPrice && <label style={{ flex: 1 }}>Price per piece (₹)<input type="number" inputMode="decimal" min="0" step="any" value={r.price ?? ''} onChange={(e) => set(r.key, { price: e.target.value })} /></label>}

@@ -1,4 +1,5 @@
 import EditJob from './EditJob'
+import Sel from './Sel'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
@@ -66,7 +67,7 @@ function BoxForm({ me, onClose, onDone }: { me: any; onClose: () => void; onDone
     <label>Courier / how it came (optional)<input value={f.courier} onChange={(e) => setF({ ...f, courier: e.target.value })} placeholder="e.g. Blue Dart, docket no." /></label>
     <label>Note (what the customer says is wrong)<input required value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="e.g. customer says 5 locks do not open" /></label>
     <div className="muted">The service person who gets this box opens it and lists every piece inside.</div>
-    <label>Give to<select value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned yet</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+    <label>Give to<Sel value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned yet</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
     <label>Received on<DateField value={f.on} onChange={(v) => setF({ ...f, on: v })} ariaLabel="Received on" /></label>
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy || !f.site.trim() || !f.notes.trim()}>{busy ? 'Saving…' : 'Add box'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }
@@ -106,10 +107,10 @@ function PieceForm({ box, item, onClose, onDone }: { box: any; item: any; onClos
     <label>Which piece (model)<input required value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} placeholder="e.g. RFID lock OF4800" /></label>
     <label>What is wrong (fault found)<textarea rows={2} value={f.fault} onChange={(e) => setF({ ...f, fault: e.target.value })} /></label>
     <label>What was repaired<textarea rows={2} value={f.repaired} onChange={(e) => setF({ ...f, repaired: e.target.value })} /></label>
-    <label>Status<select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="Pending">Not checked / not finished</option><option value="Repaired">Repaired</option><option value="Not repairable">Cannot be repaired</option></select></label>
+    <label>Status<Sel value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="Pending">Not checked / not finished</option><option value="Repaired">Repaired</option><option value="Not repairable">Cannot be repaired</option></Sel></label>
     <div className="muted">Spare parts used (taken off the stock when you save)</div>
     {used.map((u, x) => <div className="bar" key={x}>
-      <select value={u.spare_id} onChange={(e) => setUsed(used.map((r, y) => (y === x ? { ...r, spare_id: e.target.value } : r)))} style={{ flex: 2 }}><option value="">Choose spare part…</option>{spares.data?.map((s: any) => <option key={s.id} value={s.id}>{s.name} ({Number(s.in_stock)} in stock)</option>)}</select>
+      <Sel value={u.spare_id} onChange={(e) => setUsed(used.map((r, y) => (y === x ? { ...r, spare_id: e.target.value } : r)))} style={{ flex: 2 }}><option value="">Choose spare part…</option>{spares.data?.map((s: any) => <option key={s.id} value={s.id}>{s.name} ({Number(s.in_stock)} in stock)</option>)}</Sel>
       <input type="number" min="0" step="any" value={u.qty} onChange={(e) => setUsed(used.map((r, y) => (y === x ? { ...r, qty: e.target.value } : r)))} style={{ flex: 1 }} aria-label="Quantity" />
       <button type="button" className="link" onClick={() => setUsed(used.filter((_, y) => y !== x))}>Remove</button></div>)}
     <button type="button" onClick={() => setUsed([...used, { spare_id: '', qty: '1' }])}>+ Add a spare part used</button>

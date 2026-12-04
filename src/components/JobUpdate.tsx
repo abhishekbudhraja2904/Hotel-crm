@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { supabase } from '../lib/supabase'
 import { isoDate } from '../lib/dates'
 import DateField from './DateField'
@@ -36,7 +37,7 @@ export default function JobUpdate({ me, inst, ticket, box, title, onClose, onDon
       {trav && <div className="card" style={{ margin: 0 }}>
         <label>Travelled from<input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Example: Office, Kalkaji" /></label>
         <label>Travelled to<input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Example: Hotel Siddhivinayak, Jhansi" /></label>
-        <label>How did you travel?<select value={mode} onChange={(e) => setMode(e.target.value)}>{['Bike / scooter', 'Car', 'Auto / cab', 'Bus / metro / train', 'Other'].map((m) => <option key={m}>{m}</option>)}</select></label>
+        <label>How did you travel?<Sel value={mode} onChange={(e) => setMode(e.target.value)}>{['Bike / scooter', 'Car', 'Auto / cab', 'Bus / metro / train', 'Other'].map((m) => <option key={m}>{m}</option>)}</Sel></label>
         <label>Amount (₹)<input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} /></label>
       </div>}
     </>}
