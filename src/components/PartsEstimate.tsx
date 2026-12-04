@@ -30,7 +30,14 @@ export default function PartsEstimate({ me }: { me: any }) {
 
 function Estimate({ parts }: { parts: Part[] }) {
   const [qty, setQty] = useState<Record<string, number>>({}), [typed, setTyped] = useState<Record<string, string>>({}), [find, setFind] = useState('')
-  const cust = useQuery({ queryKey: ['parts-customers'], queryFn: async () => ((await supabase.from('customers').select('id,customer_name,city').order('customer_name').limit(1000)).data ?? []) as any[] })
+  // customers come through inquiries (every role that can open this page can see its inquiries), one entry per customer
+  const cust = useQuery({ queryKey: ['parts-customers'], queryFn: async () => {
+    const { data, error } = await supabase.from('inquiries').select('customer_id,customers(customer_name,city)').order('created_at', { ascending: false }).limit(1500)
+    if (error) throw error
+    const seen = new Map<string, any>()
+    for (const r of (data ?? []) as any[]) { const c = Array.isArray(r.customers) ? r.customers[0] : r.customers; if (r.customer_id && c?.customer_name && !seen.has(r.customer_id)) seen.set(r.customer_id, { id: r.customer_id, customer_name: c.customer_name, city: c.city }) }
+    return [...seen.values()].sort((x, y) => x.customer_name.localeCompare(y.customer_name))
+  } })
   const [pick, setPick] = useState(''), [who, setWho] = useState(''), [extraName, setExtraName] = useState(''), [extra, setExtra] = useState(''), [msg, setMsg] = useState('')
   const price = (p: Part) => (typed[p.id] !== undefined ? num(typed[p.id]) : p.price ?? 0)
   const set = (id: string, n: number) => setQty((x) => ({ ...x, [id]: Math.max(0, Math.min(999, n)) }))
@@ -71,7 +78,7 @@ function Estimate({ parts }: { parts: Part[] }) {
   const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setPick(''); setMsg('') }
   return <div style={{ display: 'grid', gap: 10 }}>
     <div className="card"><b>Spare parts estimate</b><span className="muted">Tap + on each part that is needed. The total is only an estimate and is not saved.</span>
-      <label>Customer (optional, type to search)<Sel value={pick} onChange={(e) => { const c = (cust.data ?? []).find((x) => x.id === e.target.value); setPick(e.target.value); setWho(c ? [c.customer_name, c.city].filter(Boolean).join(', ') : '') }}><option value="">Not chosen</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.city ? ` · ${c.city}` : ''}</option>)}</Sel></label>
+      <label>Customer (optional, type to search){cust.isError && <span className="msg">Could not load the customer list. Type the name below.</span>}<Sel value={pick} onChange={(e) => { const c = (cust.data ?? []).find((x) => x.id === e.target.value); setPick(e.target.value); setWho(c ? [c.customer_name, c.city].filter(Boolean).join(', ') : '') }}><option value="">Not chosen</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.city ? ` · ${c.city}` : ''}</option>)}</Sel></label>
       <label>Name on the estimate<input value={who} onChange={(e) => { setWho(e.target.value); setPick('') }} placeholder="Or type a name" /></label>
       <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a part…" />
     </div>
