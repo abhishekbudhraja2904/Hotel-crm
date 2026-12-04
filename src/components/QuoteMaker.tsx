@@ -156,7 +156,6 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {field('Inquiry attended by', 'attendedBy')}
         {field('Their phone number', 'attendedPhone', '', 'tel')}
-        {isAdmin && field('Payment terms (this quotation)', 'payTerms')}
       </div>
 
       <div className="row" style={{ marginTop: 14 }}><h4 style={{ margin: 0 }}>Products</h4><button type="button" className="link" onClick={() => setShowList(!showList)}>{showList ? 'Hide list price' : '+ List price'}</button></div>
@@ -186,11 +185,6 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
 
       {rows('install', 'Installation / commissioning (optional)')}
       {rows('freight', 'Freight (optional)')}
-      {isAdmin && <div className="card"><b>Notes and GST (this quotation only)</b>
-        <label>Notes (one per line)<textarea rows={6} value={d.notes.join('\n')} onChange={(e) => set({ notes: e.target.value.split('\n') })} /></label>
-        <label>Remarks (one per line)<textarea rows={3} value={d.remarks.join('\n')} onChange={(e) => set({ remarks: e.target.value.split('\n') })} /></label>
-        <label>GST %<input inputMode="decimal" value={d.gstRate} onChange={(e) => set({ gstRate: e.target.value })} /></label>
-      </div>}
 
       <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
         <div className="row"><span>Grand total</span><b>{inr(t.grand)}</b></div>
