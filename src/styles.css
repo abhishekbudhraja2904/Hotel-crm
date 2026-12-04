@@ -216,3 +216,5 @@ a:not([href]){cursor:pointer;text-decoration:underline}
 /* phone: the notification bell is pinned to the extreme top right of the header, so a long name or a wrapped header can never hide it */
 header .hbell{flex:0 0 auto;display:inline-flex}
 @media(max-width:767px){header{padding-right:52px}header .hbell{position:absolute;top:8px;right:8px;z-index:6}header .muted{font-size:13px}}
+
+nav .a-qm{--ac:#0E7C86}nav .a-tgt{--ac:#C2375A}nav .a-conv{--ac:#5B5BD6}

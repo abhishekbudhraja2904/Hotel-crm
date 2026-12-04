@@ -12,6 +12,9 @@ const P: Record<string, string> = {
   quo: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   svc: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2 2 4-4',
   set: 'M5 7h9M18 7h1M5 17h1M10 17h9M14 4v6M8 14v6',
+  qm: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 7h8v3H8zM8 14h2M12 14h2M8 17.5h2M12 17.5h2M16 14v3.5',
+  tgt: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM17 7l4-4M18 3h3v3',
+  conv: 'M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   cust: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2M10 7h4'
 }
 export default function Icon({ name, size = 20 }: { name: string; size?: number }) {
