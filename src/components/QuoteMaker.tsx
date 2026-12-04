@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import { fmtDate, isoDate } from '../lib/dates'
 import { one } from '../lib/quotes'
 import { makeQuotePdf, totals, inr, num, lineAmount, IMG_FILES, type QData, type QItem, type QRow } from '../lib/quotePdf'
-import { defaultItems, defaultInstall, defaultFreight, defaultNotes, defaultRemarks } from '../lib/quoteDefaults'
+import { useQuoteTemplate, type QTemplate } from '../lib/quoteTemplate'
+import QuoteSetup from './QuoteSetup'
 
 // Quote maker: type the customer and the prices, get the OFORT quotation as a PDF. Prices are never saved anywhere;
 // only "which quotation was made, for whom, and what was in it" is kept as history.
@@ -12,12 +13,22 @@ const dmy = (iso: string) => fmtDate(iso)
 const keep = (k: string, d: string) => { try { return localStorage.getItem('qm-' + k) ?? d } catch { return d } }
 const remember = (k: string, v: string) => { try { localStorage.setItem('qm-' + k, v) } catch { /* ignore */ } }
 
+// Everyone makes quotations; only the admin can open "Quotation setup" to change the wording, extras, notes, GST and payment terms.
 export default function QuoteMaker({ me }: { me: any }) {
-  const qc = useQueryClient()
+  const tpl = useQuoteTemplate(), [mode, setMode] = useState<'make' | 'setup'>('make')
+  if (tpl.isLoading || !tpl.data) return <section><h3>Quote maker</h3><p className="empty">Loading…</p></section>
+  return <>
+    {me.role === 'admin' && <div className="bar" style={{ marginBottom: 8 }}><button className={mode === 'make' ? 'primary' : ''} onClick={() => setMode('make')}>Make a quotation</button><button className={mode === 'setup' ? 'primary' : ''} onClick={() => setMode('setup')}>Quotation setup</button></div>}
+    {mode === 'setup' && me.role === 'admin' ? <QuoteSetup me={me} tpl={tpl.data} /> : <Maker me={me} tpl={tpl.data} />}
+  </>
+}
+
+function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
+  const qc = useQueryClient(), isAdmin = me.role === 'admin', [showList, setShowList] = useState(false)
   const [d, setD] = useState<QData & { dateIso: string; inquiry: string }>(() => ({
     piNo: '', date: '', dateIso: isoDate(), inquiry: '', property: '', city: '', custName: '', address: '', gstn: '', contact: '', email: '',
-    attendedBy: me.employee_name ?? '', attendedPhone: keep('phone', ''), payTerms: keep('terms', '100% Advance'),
-    items: defaultItems(), install: defaultInstall(), freight: defaultFreight(), notes: defaultNotes(), remarks: defaultRemarks(), gstRate: keep('gst', '18'),
+    attendedBy: me.employee_name ?? '', attendedPhone: keep('phone', ''), payTerms: tpl.payTerms,
+    items: tpl.items.map((i) => ({ ...i })), install: tpl.install.map((r) => ({ ...r })), freight: tpl.freight.map((r) => ({ ...r })), notes: [...tpl.notes], remarks: [...tpl.remarks], gstRate: tpl.gstRate,
   }))
   const [open, setOpen] = useState<string>(''), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }))
@@ -69,7 +80,7 @@ export default function QuoteMaker({ me }: { me: any }) {
       for (const k of Object.keys(IMG_FILES)) { const r = await fetch('/quote/' + IMG_FILES[k]); if (r.ok) imgs[k] = new Uint8Array(await r.arrayBuffer()) }
       const bytes = await makeQuotePdf({ ...d, date: dmy(d.dateIso) }, imgs)
       const name = `${d.piNo.replace(/[^\w-]+/g, '_')}_${d.custName.replace(/[^\w-]+/g, '_')}.pdf`
-      remember('phone', d.attendedPhone); remember('terms', d.payTerms); remember('gst', d.gstRate)
+      remember('phone', d.attendedPhone)
       return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), name }
     } catch (x: any) { setMsg(x?.message ?? 'Could not make the file.'); return null } finally { setBusy(false) }
   }
@@ -120,40 +131,41 @@ export default function QuoteMaker({ me }: { me: any }) {
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {field('Inquiry attended by', 'attendedBy')}
         {field('Their phone number', 'attendedPhone', '', 'tel')}
-        {field('Payment terms', 'payTerms')}
+        {isAdmin && field('Payment terms (this quotation)', 'payTerms')}
       </div>
 
-      <h4 style={{ margin: '14px 0 0' }}>Items</h4>
+      <div className="row" style={{ marginTop: 14 }}><h4 style={{ margin: 0 }}>Products</h4><button type="button" className="link" onClick={() => setShowList(!showList)}>{showList ? 'Hide list price' : '+ List price'}</button></div>
       {d.items.map((i, n) => <div className="card" key={i.id} style={{ opacity: i.on ? 1 : 0.55 }}>
         <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 15, color: 'inherit', fontWeight: 600 }}>
           <input type="checkbox" style={{ width: 20, height: 20, padding: 0 }} checked={i.on} onChange={(e) => upItem(i.id, { on: e.target.checked })} />{i.name || 'New item'}</label>
         {i.on && <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${showList ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
             <label>Qty<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.qty} onChange={(e) => upItem(i.id, { qty: e.target.value })} /></label>
-            <label>List price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>
-            <label>Your price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
+            {showList && <label>List price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>}
+            <label>Price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
           </div>
           <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={i.free} onChange={(e) => upItem(i.id, { free: e.target.checked })} />Free (amount shows FREE)</label>
-          <div className="row"><span className="muted">Amount: {i.free ? 'FREE' : inr(lineAmount(i))}</span><button type="button" className="link" onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? 'Close details' : 'Edit wording'}</button></div>
-          {open === i.id && <>
+          <div className="row"><span className="muted">Amount: {i.free ? 'FREE' : inr(lineAmount(i))}</span>{isAdmin && <button type="button" className="link" onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? 'Close details' : 'Edit wording'}</button>}</div>
+          {!isAdmin && !tpl.items.some((x) => x.id === i.id) && <><label>Product name<input value={i.name} onChange={(e) => upItem(i.id, { name: e.target.value })} placeholder="What is it?" /></label><button type="button" className="link" onClick={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this product</button></>}
+          {isAdmin && open === i.id && <>
             <label>Item name<input value={i.name} onChange={(e) => upItem(i.id, { name: e.target.value })} /></label>
             <label>Description lines (one per line)<textarea rows={6} value={i.lines.join('\n')} onChange={(e) => upItem(i.id, { lines: e.target.value.split('\n') })} /></label>
             <label>HSN code<input value={i.hsn} onChange={(e) => upItem(i.id, { hsn: e.target.value })} /></label>
             <label>Small note under the price<input value={i.note} onChange={(e) => upItem(i.id, { note: e.target.value })} /></label>
-            {!defaultItems().some((x) => x.id === i.id) && <button type="button" className="link" onClick={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this item</button>}
+            {!tpl.items.some((x) => x.id === i.id) && <button type="button" className="link" onClick={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this item</button>}
           </>}
         </>}
         <span style={{ display: 'none' }}>{n}</span>
       </div>)}
-      <button type="button" className="link" onClick={() => { const id = 'x' + Date.now(); setD((x) => ({ ...x, items: [...x.items, { id, on: true, name: '', lines: [], hsn: '', note: '', qty: '', list: '', special: '', free: false }] })); setOpen(id) }}>+ Add another item</button>
+      <button type="button" className="link" onClick={() => { const id = 'x' + Date.now(); setD((x) => ({ ...x, items: [...x.items, { id, on: true, name: '', lines: [], hsn: '', note: '', qty: '', list: '', special: '', free: false }] })); setOpen(isAdmin ? id : '') }}>+ Add another product</button>
 
       {rows('install', 'Installation / commissioning')}
       {rows('freight', 'Freight')}
-      <div className="card"><b>Notes and GST</b>
+      {isAdmin && <div className="card"><b>Notes and GST (this quotation only)</b>
         <label>Notes (one per line)<textarea rows={6} value={d.notes.join('\n')} onChange={(e) => set({ notes: e.target.value.split('\n') })} /></label>
         <label>Remarks (one per line)<textarea rows={3} value={d.remarks.join('\n')} onChange={(e) => set({ remarks: e.target.value.split('\n') })} /></label>
         <label>GST %<input inputMode="decimal" value={d.gstRate} onChange={(e) => set({ gstRate: e.target.value })} /></label>
-      </div>
+      </div>}
 
       <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
         <div className="row"><span>Grand total</span><b>{inr(t.grand)}</b></div>
