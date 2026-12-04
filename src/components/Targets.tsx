@@ -86,7 +86,7 @@ export default function Targets({ me }: { me: any }) {
   const [log, setLog] = useState<any>(null)
   const [ym, setYm] = useState(isoDate().slice(0, 7)), [edit, setEdit] = useState<string | null>(null), [list, setList] = useState<Row[]>([]), [before, setBefore] = useState<Row[]>([]), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
   const q = useProgress(ym)
-  const people = useQuery({ queryKey: ['sales-people'], enabled: isAdmin, queryFn: async () => ((await supabase.from('employees').select('id,employee_name').eq('role', 'sales').eq('active', true).order('employee_name')).data ?? []) as any[] })
+  const people = useQuery({ queryKey: ['sales-people'], enabled: isAdmin, queryFn: async () => ((await supabase.from('employees').select('id,employee_name').in('role', ['sales', 'admin']).eq('active', true).order('employee_name')).data ?? []) as any[] })
   const cats = useQuery({ queryKey: ['product-categories'], enabled: isAdmin, queryFn: async () => [...new Set(((await supabase.from('products').select('product_category')).data ?? []).map((r: any) => r.product_category).filter(Boolean))].sort() as string[] })
   const rows = q.data ?? []
   const by = [...new Map(rows.map((r) => [r.employee_id, r.employee_name])).entries()].map(([id, name]) => ({ id: id as string, name: name as string, rows: rows.filter((r) => r.employee_id === id) })).sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : avg(b.rows) - avg(a.rows)))
