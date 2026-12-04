@@ -22,8 +22,10 @@ function useProgress(ym: string) {
     const { data, error } = await supabase.rpc('sales_target_progress', { p_month: first(ym) }); if (error) throw error; return (data ?? []) as any[] } })
 }
 const daysLeft = (ym: string) => { const n = new Date(), [y, m] = ym.split('-').map(Number); if (n.getFullYear() !== y || n.getMonth() + 1 !== m) return 0; return new Date(y, m, 0).getDate() - n.getDate() + 1 }
+// Warm, positive words for wherever someone is: never a "behind" message.
+const cheer = (pct: number) => (pct >= 100 ? 'Target reached. Fantastic work! 🎉' : pct >= 90 ? 'So close! Almost there 🔥' : pct >= 75 ? 'Looking great, nearly there 💪' : pct >= 50 ? 'Past halfway. Keep it going 👏' : pct >= 25 ? 'Good progress, building up nicely 🙂' : pct > 0 ? 'Off to a good start 🌱' : 'A fresh start. Every bit counts ✨')
 function Bar({ pct }: { pct: number }) {
-  return <div style={{ background: 'var(--line)', borderRadius: 6, height: 10, overflow: 'hidden' }}><div style={{ width: Math.min(100, pct) + '%', height: '100%', background: pct >= 100 ? 'var(--sage)' : 'var(--gold, #c9922b)' }} /></div>
+  return <div style={{ background: 'var(--line)', borderRadius: 6, height: 10, overflow: 'hidden' }}><div style={{ width: Math.min(100, pct) + '%', height: '100%', background: 'var(--sage)' }} /></div>
 }
 function Lines({ rows, ym, onLog }: { rows: any[]; ym: string; onLog?: (r: any) => void }) {
   const left = daysLeft(ym)
@@ -33,7 +35,7 @@ function Lines({ rows, ym, onLog }: { rows: any[]; ym: string; onLog?: (r: any) 
       <div className="row"><span>{nameOf(r)}</span><b>{fmtN(r.metric, Number(r.actual))} of {fmtN(r.metric, Number(r.target))}</b></div>
       <Bar pct={pct} />
       {r.metric === 'custom' && onLog && <button type="button" className="link" onClick={() => onLog(r)}>+ Add progress</button>}
-      {need <= 0 ? <div className="muted">Target reached 🎉</div> : left > 0 ? <div className="muted">{left} day{left > 1 ? 's' : ''} left this month</div> : null}
+      <div className="muted">{cheer(pct)}{need > 0 && left > 0 ? ` · ${left} day${left > 1 ? 's' : ''} left` : ''}</div>
     </div>
   })}</>
 }
@@ -61,7 +63,7 @@ export function TargetsCard({ me, go }: { me: any; go: () => void }) {
   const qc = useQueryClient(), [log, setLog] = useState<any>(null)
   const mine = (q.data ?? []).filter((r) => r.employee_id === me.id)
   if (!mine.length) return null
-  return <><div className="card"><b>My targets this month</b><Lines rows={mine} ym={ym} onLog={setLog} /><button className="link" onClick={go}>See the team</button></div>
+  return <><div className="card"><b>My goals this month 🎯</b><Lines rows={mine} ym={ym} onLog={setLog} /><button className="link" onClick={go}>See the team</button></div>
     {log && <LogModal row={log} onClose={() => setLog(null)} onDone={() => qc.invalidateQueries({ queryKey: ['targets'] })} />}</>
 }
 
@@ -104,14 +106,14 @@ export default function Targets({ me }: { me: any }) {
 
   return <section>
     <h3>Sales targets</h3>
-    <p className="muted" style={{ margin: 0 }}>Every salesperson can have different targets. They are a guide: the closer, the better.</p>
+    <p className="muted" style={{ margin: 0 }}>Every salesperson has their own goals. Every step closer counts, so celebrate the progress! 🎯</p>
     <div className="bar"><input type="month" value={ym} onChange={(e) => setYm(e.target.value)} aria-label="Month" />{isAdmin && <button disabled={busy} onClick={copyPrev}>Copy last month's targets</button>}</div>
     {msg && !edit && <p className="msg">{msg}</p>}
     {q.isLoading && <p className="empty">Loading…</p>}
     {q.error && <p className="msg">{(q.error as any).message.includes('sales_target_progress') ? 'Run the Sales targets SQL in Supabase first.' : (q.error as any).message}</p>}
-    {q.data && !by.length && <p className="empty">{isAdmin ? 'No targets set for this month yet. Use "Set targets" below.' : 'No targets set for this month yet.'}</p>}
+    {q.data && !by.length && <p className="empty">{isAdmin ? 'No targets set for this month yet. Use "Set targets" below.' : 'No goals set for this month yet.'}</p>}
     {by.map((p) => <div className="card" key={p.id}>
-      <div className="row"><b>{p.name}{p.id === me.id ? ' (you)' : ''}</b><span className="muted">{Math.round(Math.min(100, avg(p.rows)))}% of the way</span></div>
+      <div className="row"><b>{p.name}{p.id === me.id ? ' (you)' : ''}</b><span className="muted">{Math.round(Math.min(100, avg(p.rows)))}% there</span></div>
       <Lines rows={p.rows} ym={ym} onLog={isAdmin || p.id === me.id ? setLog : undefined} />
       {isAdmin && <button className="link" onClick={() => startEdit(p.id)}>Edit targets</button>}
     </div>)}
