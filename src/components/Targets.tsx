@@ -58,6 +58,18 @@ function LogModal({ row, onClose, onDone }: { row: any; onClose: () => void; onD
 }
 const avg = (rows: any[]) => (rows.length ? rows.reduce((a, r) => a + Math.min(150, (Number(r.actual) / Number(r.target)) * 100), 0) / rows.length : 0)
 
+// small goals badge that sits on the right of the dashboard banner (the salesperson's own overall progress)
+export function TargetsMini({ me, go }: { me: any; go: () => void }) {
+  const ym = isoDate().slice(0, 7), q = useProgress(ym), mine = (q.data ?? []).filter((r) => r.employee_id === me.id)
+  if (!mine.length) return null
+  const pct = Math.round(avg(mine))
+  return <button type="button" onClick={go} aria-label="My goals this month" style={{ marginLeft: 'auto', flex: '0 0 auto', width: 132, textAlign: 'left', background: '#ffffff1a', border: '1px solid #ffffff33', borderRadius: 10, padding: '8px 10px', color: 'inherit', display: 'grid', gap: 5, cursor: 'pointer' }}>
+    <span style={{ fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', opacity: .85 }}>🎯 My goals</span>
+    <b style={{ fontSize: 22, lineHeight: 1 }}>{pct}%</b>
+    <span style={{ display: 'block', height: 6, borderRadius: 4, background: '#ffffff33', overflow: 'hidden' }}><span style={{ display: 'block', width: Math.min(100, pct) + '%', height: '100%', background: 'var(--sage)' }} /></span>
+  </button>
+}
+
 // small card for the salesperson's own dashboard
 export function TargetsCard({ me, go }: { me: any; go: () => void }) {
   const ym = isoDate().slice(0, 7), q = useProgress(ym)
