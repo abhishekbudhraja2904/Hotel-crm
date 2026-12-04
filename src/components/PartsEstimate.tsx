@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import Sel from './Sel'
 import { supabase } from '../lib/supabase'
 import { saveSetting } from '../lib/settings'
 import { inr, num } from '../lib/quotePdf'
@@ -29,7 +30,8 @@ export default function PartsEstimate({ me }: { me: any }) {
 
 function Estimate({ parts }: { parts: Part[] }) {
   const [qty, setQty] = useState<Record<string, number>>({}), [typed, setTyped] = useState<Record<string, string>>({}), [find, setFind] = useState('')
-  const [who, setWho] = useState(''), [extraName, setExtraName] = useState(''), [extra, setExtra] = useState(''), [msg, setMsg] = useState('')
+  const cust = useQuery({ queryKey: ['parts-customers'], queryFn: async () => ((await supabase.from('customers').select('id,customer_name,city').order('customer_name').limit(1000)).data ?? []) as any[] })
+  const [pick, setPick] = useState(''), [who, setWho] = useState(''), [extraName, setExtraName] = useState(''), [extra, setExtra] = useState(''), [msg, setMsg] = useState('')
   const price = (p: Part) => (typed[p.id] !== undefined ? num(typed[p.id]) : p.price ?? 0)
   const set = (id: string, n: number) => setQty((x) => ({ ...x, [id]: Math.max(0, Math.min(999, n)) }))
   const lines = useMemo(() => parts.filter((p) => (qty[p.id] ?? 0) > 0).map((p) => ({ p, n: qty[p.id], amt: price(p) * qty[p.id] })), [parts, qty, typed]) // eslint-disable-line
@@ -66,10 +68,11 @@ function Estimate({ parts }: { parts: Part[] }) {
     } catch (x: any) { if (x?.name === 'AbortError') return }
     try { await navigator.clipboard.writeText(text()); setMsg('Copied. Paste it in WhatsApp.') } catch { setMsg('Could not share from here. Use Download PDF.') }
   }
-  const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setMsg('') }
+  const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setPick(''); setMsg('') }
   return <div style={{ display: 'grid', gap: 10 }}>
     <div className="card"><b>Spare parts estimate</b><span className="muted">Tap + on each part that is needed. The total is only an estimate and is not saved.</span>
-      <label>Customer / hotel (optional)<input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Who is this for?" /></label>
+      <label>Customer (optional, type to search)<Sel value={pick} onChange={(e) => { const c = (cust.data ?? []).find((x) => x.id === e.target.value); setPick(e.target.value); setWho(c ? [c.customer_name, c.city].filter(Boolean).join(', ') : '') }}><option value="">Not chosen</option>{(cust.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.city ? ` · ${c.city}` : ''}</option>)}</Sel></label>
+      <label>Name on the estimate<input value={who} onChange={(e) => { setWho(e.target.value); setPick('') }} placeholder="Or type a name" /></label>
       <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a part…" />
     </div>
     {shown.map((p) => { const n = qty[p.id] ?? 0, unset = p.price == null; return <div className="card" key={p.id} style={{ borderColor: n > 0 ? 'var(--accent)' : undefined }}>
