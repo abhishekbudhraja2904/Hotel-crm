@@ -87,14 +87,10 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   // ---------- page 1 header ----------
   newPage()
   const lh = imgs.letterhead
-  if (lh) { const w = 300, h = (lh.height / lh.width) * w; page.drawImage(lh, { x: M, y: y - h, width: w, height: h }); }
-  const piW = 190, piX = W - M - piW
-  box(piX, y - 38, piW, 38)
-  text('P.I. NO.', piX + 6, y - 14, 8, B); text(d.piNo, piX + 70, y - 14, 10, B)
-  text('DATE', piX + 6, y - 31, 8, B); text(d.date, piX + 70, y - 31, 9)
-  y -= (lh ? (lh.height / lh.width) * 300 : 38) + 8
-  const tw = B.widthOfTextAtSize('Hotel Lock Offer', 16)
-  box(M, y - 26, CW, 26, NAVY); text('Hotel Lock Offer', M + (CW - tw) / 2, y - 18, 16, B, rgb(1, 1, 1)); y -= 26
+  if (lh) { const w = CW, h = (lh.height / lh.width) * w; page.drawImage(lh, { x: M, y: y - h, width: w, height: h }); y -= h + 6 }
+  box(M, y - 26, CW, 26, NAVY); text('Hotel Lock Offer', M + 12, y - 18, 16, B, rgb(1, 1, 1))
+  const pi = `P.I. NO.  ${clean(d.piNo)}      DATE  ${clean(d.date)}`
+  page.drawText(pi, { x: M + CW - 10 - B.widthOfTextAtSize(pi, 9), y: y - 17, size: 9, font: B, color: rgb(1, 1, 1) }); y -= 26
 
   // customer / payment block
   const half = CW / 2
