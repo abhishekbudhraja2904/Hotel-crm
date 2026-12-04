@@ -11,7 +11,9 @@ export const METRICS: { key: string; label: string; money: boolean }[] = [
   { key: 'payments', label: 'Payments collected (₹)', money: true },
   { key: 'quotations', label: 'Quotations made', money: false },
   { key: 'followups', label: 'Follow-ups completed', money: false },
+  { key: 'units', label: 'Pieces sold of one product', money: false },
 ]
+const nameOf = (r: { metric: string; category?: string | null }) => (r.metric === 'units' ? `${r.category} sold` : METRICS.find((m) => m.key === r.metric)?.label)
 const fmtN = (m: string, n: number) => (METRICS.find((x) => x.key === m)?.money ? inr(n) : String(Math.round(n)))
 const first = (ym: string) => ym + '-01'
 function useProgress(ym: string) {
@@ -26,11 +28,10 @@ function Lines({ rows, ym }: { rows: any[]; ym: string }) {
   const left = daysLeft(ym)
   return <>{rows.map((r) => {
     const pct = (Number(r.actual) / Number(r.target)) * 100, need = Number(r.target) - Number(r.actual)
-    return <div key={r.metric} style={{ display: 'grid', gap: 3 }}>
-      <div className="row"><span>{METRICS.find((m) => m.key === r.metric)?.label}</span><b>{fmtN(r.metric, Number(r.actual))} / {fmtN(r.metric, Number(r.target))} · {Math.round(pct)}%</b></div>
+    return <div key={r.metric + (r.category ?? '')} style={{ display: 'grid', gap: 3 }}>
+      <div className="row"><span>{nameOf(r)}</span><b>{fmtN(r.metric, Number(r.actual))} of {fmtN(r.metric, Number(r.target))}</b></div>
       <Bar pct={pct} />
-      {left > 0 && need > 0 && <div className="muted">{left} day{left > 1 ? 's' : ''} left · about {fmtN(r.metric, Math.ceil(need / left))} a day to reach it</div>}
-      {need <= 0 && <div className="muted">Target reached ✓</div>}
+      {need <= 0 ? <div className="muted">Target reached 🎉</div> : left > 0 ? <div className="muted">{left} day{left > 1 ? 's' : ''} left this month</div> : null}
     </div>
   })}</>
 }
@@ -44,20 +45,28 @@ export function TargetsCard({ me, go }: { me: any; go: () => void }) {
   return <div className="card" onClick={go} style={{ cursor: 'pointer' }}><b>My targets this month</b><Lines rows={mine} ym={ym} /><span className="muted">Tap to see the team</span></div>
 }
 
+type Row = { metric: string; category: string; value: string }
 export default function Targets({ me }: { me: any }) {
   const qc = useQueryClient(), isAdmin = me.role === 'admin'
-  const [ym, setYm] = useState(isoDate().slice(0, 7)), [edit, setEdit] = useState<string | null>(null), [vals, setVals] = useState<Record<string, string>>({}), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  const [ym, setYm] = useState(isoDate().slice(0, 7)), [edit, setEdit] = useState<string | null>(null), [list, setList] = useState<Row[]>([]), [before, setBefore] = useState<Row[]>([]), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
   const q = useProgress(ym)
   const people = useQuery({ queryKey: ['sales-people'], enabled: isAdmin, queryFn: async () => ((await supabase.from('employees').select('id,employee_name').eq('role', 'sales').eq('active', true).order('employee_name')).data ?? []) as any[] })
+  const cats = useQuery({ queryKey: ['product-categories'], enabled: isAdmin, queryFn: async () => [...new Set(((await supabase.from('products').select('product_category')).data ?? []).map((r: any) => r.product_category).filter(Boolean))].sort() as string[] })
   const rows = q.data ?? []
-  const by = [...new Map(rows.map((r) => [r.employee_id, r.employee_name])).entries()].map(([id, name]) => ({ id: id as string, name: name as string, rows: rows.filter((r) => r.employee_id === id) })).sort((a, b) => avg(b.rows) - avg(a.rows))
+  const by = [...new Map(rows.map((r) => [r.employee_id, r.employee_name])).entries()].map(([id, name]) => ({ id: id as string, name: name as string, rows: rows.filter((r) => r.employee_id === id) })).sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : avg(b.rows) - avg(a.rows)))
   function startEdit(id: string) {
-    const v: Record<string, string> = {}; for (const r of rows.filter((x) => x.employee_id === id)) v[r.metric] = String(Number(r.target)); setVals(v); setEdit(id); setMsg('')
+    const v = rows.filter((x) => x.employee_id === id).map((r) => ({ metric: r.metric, category: r.category ?? '', value: String(Number(r.target)) }))
+    setList(v); setBefore(v); setEdit(id); setMsg('')
   }
+  const upd = (i: number, p: Partial<Row>) => setList((l) => l.map((r, k) => (k === i ? { ...r, ...p } : r)))
   async function save() {
-    if (!edit) return; setBusy(true); setMsg('')
-    for (const m of METRICS) {
-      const { error } = await supabase.rpc('set_sales_target', { p_emp: edit, p_month: first(ym), p_metric: m.key, p_target: Number(vals[m.key]) > 0 ? Number(vals[m.key]) : 0 })
+    if (!edit) return
+    for (const r of list) if (r.metric === 'units' && !r.category) return setMsg('Choose the product for each "pieces sold" target.')
+    setBusy(true); setMsg('')
+    const keep = new Set(list.map((r) => r.metric + '|' + r.category))
+    const calls = [...before.filter((r) => !keep.has(r.metric + '|' + r.category)).map((r) => ({ ...r, value: '0' })), ...list]
+    for (const r of calls) {
+      const { error } = await supabase.rpc('set_sales_target', { p_emp: edit, p_month: first(ym), p_metric: r.metric, p_target: Number(r.value) > 0 ? Number(r.value) : 0, p_category: r.metric === 'units' ? r.category : null })
       if (error) { setBusy(false); return setMsg(error.message) }
     }
     setBusy(false); setEdit(null); qc.invalidateQueries({ queryKey: ['targets'] })
@@ -65,33 +74,40 @@ export default function Targets({ me }: { me: any }) {
   async function copyPrev() {
     setBusy(true); setMsg('')
     const d = new Date(first(ym) + 'T00:00:00'); d.setMonth(d.getMonth() - 1)
-    const pm = isoDate(d).slice(0, 7)
-    const { data, error } = await supabase.rpc('sales_target_progress', { p_month: first(pm) })
+    const { data, error } = await supabase.rpc('sales_target_progress', { p_month: first(isoDate(d).slice(0, 7)) })
     if (error) { setBusy(false); return setMsg(error.message) }
-    for (const r of data as any[]) { const { error: e2 } = await supabase.rpc('set_sales_target', { p_emp: r.employee_id, p_month: first(ym), p_metric: r.metric, p_target: Number(r.target) }); if (e2) { setBusy(false); return setMsg(e2.message) } }
+    for (const r of data as any[]) { const { error: e2 } = await supabase.rpc('set_sales_target', { p_emp: r.employee_id, p_month: first(ym), p_metric: r.metric, p_target: Number(r.target), p_category: r.category }); if (e2) { setBusy(false); return setMsg(e2.message) } }
     setBusy(false); setMsg(`Copied ${(data as any[]).length} targets from last month.`); qc.invalidateQueries({ queryKey: ['targets'] })
   }
+  const who = (id: string) => (people.data ?? []).find((x) => x.id === id)?.employee_name ?? by.find((b) => b.id === id)?.name
 
   return <section>
     <h3>Sales targets</h3>
+    <p className="muted" style={{ margin: 0 }}>Every salesperson can have different targets. They are a guide: the closer, the better.</p>
     <div className="bar"><input type="month" value={ym} onChange={(e) => setYm(e.target.value)} aria-label="Month" />{isAdmin && <button disabled={busy} onClick={copyPrev}>Copy last month's targets</button>}</div>
-    {msg && <p className="msg">{msg}</p>}
+    {msg && !edit && <p className="msg">{msg}</p>}
     {q.isLoading && <p className="empty">Loading…</p>}
     {q.error && <p className="msg">{(q.error as any).message.includes('sales_target_progress') ? 'Run the Sales targets SQL in Supabase first.' : (q.error as any).message}</p>}
-    {q.data && !by.length && <p className="empty">{isAdmin ? 'No targets set for this month yet. Press "Set targets" under a salesperson below.' : 'No targets set for this month yet.'}</p>}
-    {by.map((p, i) => <div className="card" key={p.id}>
-      <div className="row"><b>{i + 1}. {p.name}{p.id === me.id ? ' (you)' : ''}</b><span className="muted">{Math.round(avg(p.rows))}% overall</span></div>
+    {q.data && !by.length && <p className="empty">{isAdmin ? 'No targets set for this month yet. Use "Set targets" below.' : 'No targets set for this month yet.'}</p>}
+    {by.map((p) => <div className="card" key={p.id}>
+      <div className="row"><b>{p.name}{p.id === me.id ? ' (you)' : ''}</b><span className="muted">{Math.round(Math.min(100, avg(p.rows)))}% of the way</span></div>
       <Lines rows={p.rows} ym={ym} />
       {isAdmin && <button className="link" onClick={() => startEdit(p.id)}>Edit targets</button>}
     </div>)}
-    {isAdmin && <>
-      <h4 style={{ margin: '14px 0 0' }}>Set targets for {ym}</h4>
+    {isAdmin && (people.data ?? []).some((x) => !by.some((b) => b.id === x.id)) && <>
+      <h4 style={{ margin: '14px 0 0' }}>No target yet</h4>
       {(people.data ?? []).filter((x) => !by.some((b) => b.id === x.id)).map((x) => <div className="card" key={x.id}><div className="row"><b>{x.employee_name}</b><button className="link" onClick={() => startEdit(x.id)}>Set targets</button></div></div>)}
     </>}
-    {edit && <div className="modal"><div className="card"><h3 style={{ margin: 0 }}>Targets for {(people.data ?? []).find((x) => x.id === edit)?.employee_name ?? by.find((b) => b.id === edit)?.name} · {ym}</h3>
-      <p className="muted" style={{ margin: 0 }}>Fill only the ones you want to track. Leave a box empty for no target.</p>
-      {METRICS.map((m) => <label key={m.key}>{m.label}<input inputMode="decimal" value={vals[m.key] ?? ''} onChange={(e) => setVals({ ...vals, [m.key]: e.target.value })} /></label>)}
+    {edit && <div className="modal"><div className="card"><h3 style={{ margin: 0 }}>{who(edit)} · {ym}</h3>
+      <p className="muted" style={{ margin: 0 }}>Add whatever targets suit this person, for example "Hotel lock sold: 40" or "Cards sold: 500".</p>
+      {list.map((r, i) => <div key={i} className="card" style={{ margin: 0 }}>
+        <label>Target type<select value={r.metric} onChange={(e) => upd(i, { metric: e.target.value })}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></label>
+        {r.metric === 'units' && <label>Which product<select value={r.category} onChange={(e) => upd(i, { category: e.target.value })}><option value="">Choose…</option>{(cats.data ?? []).map((c) => <option key={c}>{c}</option>)}</select></label>}
+        <label>Target<input inputMode="decimal" value={r.value} onChange={(e) => upd(i, { value: e.target.value })} /></label>
+        <button type="button" className="link" onClick={() => setList((l) => l.filter((_, k) => k !== i))}>Remove this target</button>
+      </div>)}
+      <button type="button" className="link" onClick={() => setList((l) => [...l, { metric: 'units', category: '', value: '' }])}>+ Add a target</button>
       {msg && <p className="msg">{msg}</p>}
-      <button className="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save targets'}</button><button className="link" onClick={() => setEdit(null)}>Cancel</button></div></div>}
+      <button className="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button><button className="link" onClick={() => setEdit(null)}>Cancel</button></div></div>}
   </section>
 }
