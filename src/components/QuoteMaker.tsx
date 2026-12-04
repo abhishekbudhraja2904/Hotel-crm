@@ -53,9 +53,33 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   const upItem = (id: string, p: Partial<QItem>) => setD((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))
   const upRow = (k: 'install' | 'freight', id: string, p: Partial<QRow>) => setD((x) => ({ ...x, [k]: x[k].map((r) => (r.id === id ? { ...r, ...p } : r)) }))
 
-  function pickInquiry(id: string) {
+  // Choosing an inquiry fills the customer AND the products and quantities that customer asked for; only the prices are left to type.
+  async function pickInquiry(id: string) {
     const r = (inqs.data ?? []).find((x) => x.id === id), c = one(r?.customers)
-    set({ inquiry: id, ...(c ? { custName: c.customer_name ?? d.custName, contact: c.phone_number ?? d.contact, address: c.city ?? d.address } : {}) })
+    const cust = c ? { custName: c.customer_name ?? d.custName, contact: c.phone_number ?? d.contact, address: c.city ?? d.address } : {}
+    if (!id) return set({ inquiry: '', items: tpl.items.map((i) => ({ ...i })) })
+    set({ inquiry: id, ...cust })
+    const { data } = await supabase.from('inquiry_items').select('product_name_snapshot,quantity').eq('inquiry_id', id)
+    const wanted = ((data ?? []) as any[]).filter((x) => x.product_name_snapshot && Number(x.quantity) > 0)
+    if (!wanted.length) { setMsg('That inquiry has no products listed. Tick the products and type the quantities.'); return }
+    const toks = (t: string) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w.length > 1).map((w) => w.replace(/s$/, ''))
+    const used = new Set<string>()
+    const fromInq: QItem[] = wanted.map((w, n) => {
+      const want = toks(w.product_name_snapshot)
+      let m: QItem | undefined, best = 0.6 - 1e-9
+      for (const t of tpl.items) {
+        if (used.has(t.id) || !want.length) continue
+        const hay = new Set(toks(t.name + ' ' + t.lines.join(' ')))
+        const score = want.filter((x) => hay.has(x)).length / want.length
+        if (score > best) { best = score; m = t }
+      }
+      if (m) used.add(m.id)
+      const qty = String(Number(w.quantity))
+      return m ? { ...m, on: true, qty, list: '', special: '', free: m.free } : { id: 'q' + n + Date.now(), on: true, name: w.product_name_snapshot, lines: [], hsn: '', note: '', qty, list: '', special: '', free: false }
+    })
+    // the rest of the standard products stay available, switched off
+    const rest = tpl.items.filter((t) => !used.has(t.id)).map((t) => ({ ...t, on: false }))
+    setD((x) => ({ ...x, items: [...fromInq, ...rest] })); setMsg(`Filled ${fromInq.length} product${fromInq.length > 1 ? 's' : ''} from the inquiry. Just type the prices.`)
   }
   function again(r: any) {
     const x = r.details ?? {}
