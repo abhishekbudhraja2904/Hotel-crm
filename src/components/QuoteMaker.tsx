@@ -128,10 +128,10 @@ export default function QuoteMaker({ me }: { me: any }) {
         <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 15, color: 'inherit', fontWeight: 600 }}>
           <input type="checkbox" style={{ width: 20, height: 20, padding: 0 }} checked={i.on} onChange={(e) => upItem(i.id, { on: e.target.checked })} />{i.name || 'New item'}</label>
         {i.on && <>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-            <label>Qty<input inputMode="decimal" value={i.qty} onChange={(e) => upItem(i.id, { qty: e.target.value })} /></label>
-            <label>List price<input inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>
-            <label>Your price<input inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+            <label>Qty<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.qty} onChange={(e) => upItem(i.id, { qty: e.target.value })} /></label>
+            <label>List price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>
+            <label>Your price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
           </div>
           <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={i.free} onChange={(e) => upItem(i.id, { free: e.target.checked })} />Free (amount shows FREE)</label>
           <div className="row"><span className="muted">Amount: {i.free ? 'FREE' : inr(lineAmount(i))}</span><button type="button" className="link" onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? 'Close details' : 'Edit wording'}</button></div>
@@ -155,10 +155,9 @@ export default function QuoteMaker({ me }: { me: any }) {
         <label>GST %<input inputMode="decimal" value={d.gstRate} onChange={(e) => set({ gstRate: e.target.value })} /></label>
       </div>
 
-      <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3 }}>
-        <div className="row"><span>Total A</span><b>{inr(t.a)}</b></div>
-        <div className="row"><span>GST {t.rate}%</span><b>{inr(t.gst)}</b></div>
+      <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
         <div className="row"><span>Grand total</span><b>{inr(t.grand)}</b></div>
+        <div className="muted" style={{ marginTop: -4 }}>Total A {inr(t.a)} + GST {t.rate}% {inr(t.gst)}</div>
         {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
         <button className="primary" disabled={busy} onClick={download}>{busy ? 'Making the PDF…' : 'Download PDF'}</button>
         {canShare && <button disabled={busy} onClick={share}>Share (WhatsApp etc.)</button>}
