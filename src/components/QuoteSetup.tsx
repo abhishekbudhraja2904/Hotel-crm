@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { saveSetting } from '../lib/settings'
-import { standardTemplate, type QTemplate } from '../lib/quoteTemplate'
+import { standardTemplate, termsFor, type QTemplate } from '../lib/quoteTemplate'
 import type { QItem, QRow } from '../lib/quotePdf'
 
 // Admin only: the wording that goes on every quotation. Everyone else only picks products, quantities and prices.
@@ -13,7 +13,7 @@ export default function QuoteSetup({ me, tpl }: { me: any; tpl: QTemplate }) {
   const row = (k: 'install' | 'freight', id: string, p: Partial<QRow>) => setT((x) => ({ ...x, [k]: x[k].map((r) => (r.id === id ? { ...r, ...p } : r)) }))
   async function save() {
     setBusy(true); setMsg('')
-    const clean = { ...t, items: t.items.map(({ list, special, ...r }) => r), notes: t.notes.map((n) => n.trim()).filter(Boolean), remarks: t.remarks.map((n) => n.trim()).filter(Boolean) }
+    const clean = { ...t, payTerms: termsFor(t.advancePct), items: t.items.map(({ list, special, ...r }) => r), notes: t.notes.map((n) => n.trim()).filter(Boolean), remarks: t.remarks.map((n) => n.trim()).filter(Boolean) }
     const e = await saveSetting('quoteTemplate', clean, me.id)
     setBusy(false); setMsg(e ?? 'Saved. Everyone now makes quotations with this wording.'); if (!e) qc.invalidateQueries({ queryKey: ['quote-template'] })
   }
@@ -43,6 +43,7 @@ export default function QuoteSetup({ me, tpl }: { me: any; tpl: QTemplate }) {
       <button type="button" className="link" onClick={() => setT((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this product</button>
     </div>)}
     <button type="button" className="link" onClick={() => setT((x) => ({ ...x, items: [...x.items, { id: 'p' + Date.now(), on: true, name: '', lines: [], hsn: '', note: '', qty: '', list: '', special: '', free: false }] }))}>+ Add a product</button>
+    <p className="muted" style={{ margin: '14px 0 0' }}>Extras are optional on every quotation. “Included by default” decides whether they start ticked.</p>
     {rows('install', 'Extras: installation')}
     {rows('freight', 'Extras: freight')}
     <h4 style={{ margin: '14px 0 0' }}>Notes, GST and terms</h4>
@@ -50,7 +51,8 @@ export default function QuoteSetup({ me, tpl }: { me: any; tpl: QTemplate }) {
       <label>Notes (one per line)<textarea rows={6} value={t.notes.join('\n')} onChange={(e) => setT({ ...t, notes: e.target.value.split('\n') })} /></label>
       <label>Remarks (one per line)<textarea rows={3} value={t.remarks.join('\n')} onChange={(e) => setT({ ...t, remarks: e.target.value.split('\n') })} /></label>
       <label>GST %<input inputMode="decimal" value={t.gstRate} onChange={(e) => setT({ ...t, gstRate: e.target.value })} /></label>
-      <label>Payment terms<input value={t.payTerms} onChange={(e) => setT({ ...t, payTerms: e.target.value })} /></label>
+      <label>Advance payment (%) asked before delivery<input inputMode="decimal" value={t.advancePct} onChange={(e) => setT({ ...t, advancePct: e.target.value })} /></label>
+      <p className="muted" style={{ margin: 0 }}>Prints as “{termsFor(t.advancePct)}” under Payment Terms, and in the declaration at the bottom.</p>
     </div>
     {msg && <p className="msg">{msg}</p>}
     <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>

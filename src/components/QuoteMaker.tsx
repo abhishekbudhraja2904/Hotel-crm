@@ -184,8 +184,8 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
       </div>)}
       <button type="button" className="link" onClick={() => { const id = 'x' + Date.now(); setD((x) => ({ ...x, items: [...x.items, { id, on: true, name: '', lines: [], hsn: '', note: '', qty: '', list: '', special: '', free: false }] })); setOpen(isAdmin ? id : '') }}>+ Add another product</button>
 
-      {rows('install', 'Installation / commissioning')}
-      {rows('freight', 'Freight')}
+      {rows('install', 'Installation / commissioning (optional)')}
+      {rows('freight', 'Freight (optional)')}
       {isAdmin && <div className="card"><b>Notes and GST (this quotation only)</b>
         <label>Notes (one per line)<textarea rows={6} value={d.notes.join('\n')} onChange={(e) => set({ notes: e.target.value.split('\n') })} /></label>
         <label>Remarks (one per line)<textarea rows={3} value={d.remarks.join('\n')} onChange={(e) => set({ remarks: e.target.value.split('\n') })} /></label>

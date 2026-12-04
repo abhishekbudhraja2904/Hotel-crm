@@ -9,11 +9,11 @@ export const defaultItems = (): QItem[] => [
   it('saver', 'Energy Saver Keytag Switch 40A RFID card type', ['* Can work with RFID Mifare card', '* Sensitivity of 10-15 secs time delay', '* Indicator Light: Red/ Blue, to locate in darkness', '* Fits in 2 Modular standard metal box', '* 230V, can take AC/ Lights load 40A', '* Colour Black'], { note: 'White colour. Fitting by your local electrician.' }),
 ]
 export const defaultInstall = (): QRow[] => [
-  { id: 'i1', on: true, label: 'Software Installation, Training & Commissioning Charge for RFID Hotel door lock & software', lines: [], value: 'FOC' },
-  { id: 'i2', on: true, label: 'Installation Charge for RFID Hotel door lock', lines: ['* Carpenter & Electrician is in your scope', "* Our Technical person's lodging, boarding & meals in your scope.", '* Duracell Ultra batteries (AA, 1.5 V) for hotel locks & safe in your scope.'], value: '750/- per lock extra' },
+  { id: 'i1', on: false, label: 'Software Installation, Training & Commissioning Charge for RFID Hotel door lock & software', lines: [], value: 'FOC' },
+  { id: 'i2', on: false, label: 'Installation Charge for RFID Hotel door lock', lines: ['* Carpenter & Electrician is in your scope', "* Our Technical person's lodging, boarding & meals in your scope.", '* Duracell Ultra batteries (AA, 1.5 V) for hotel locks & safe in your scope.'], value: '750/- per lock extra' },
 ]
 export const defaultFreight = (): QRow[] => [
-  { id: 'f1', on: true, label: 'Freight Charge', lines: ['(Extra as applicable to the PIN code serviceability)'], value: 'Extra as actuals' },
+  { id: 'f1', on: false, label: 'Freight Charge', lines: ['(Extra as applicable to the PIN code serviceability)'], value: 'Extra as actuals' },
 ]
 export const defaultNotes = (): string[] => [
   'Validity of offer: 30 days from the receipt of this offer',

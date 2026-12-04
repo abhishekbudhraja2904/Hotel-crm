@@ -189,7 +189,8 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   y -= 6; text('E.& O.E.', M + 4, y - 8, 8, B); y -= 18
 
   // ---------- declaration, bank, signature ----------
-  const decl = DECLARATION.flatMap((l) => wrap(l, F, 7, CW - 8))
+  const advPct = /(\d+(?:\.\d+)?)\s*%/.exec(d.payTerms ?? '')?.[1]
+  const decl = DECLARATION.map((l) => (advPct ? l.replace('100% advance payment', `${advPct}% advance payment`) : l)).flatMap((l) => wrap(l, F, 7, CW - 8))
   need(decl.length * 8.6 + 14 + 120)
   text('Declaration :', M + 4, y - 8, 8, B); y -= 13
   decl.forEach((l) => { text(l, M + 4, y - 7, 7); y -= 8.6 })
