@@ -14,16 +14,31 @@ export function UpdateList({ list }: { list?: any[] }) {
 }
 // The technician marks a job partly or fully done, .
 export default function JobUpdate({ me, inst, ticket, box, title, onClose, onDone }: { me: any; inst?: string; ticket?: string; box?: string; title: string; onClose: () => void; onDone: () => void }) {
+  const [trav, setTrav] = useState(false), [from, setFrom] = useState(''), [to, setTo] = useState(''), [mode, setMode] = useState('Bike / scooter'), [amt, setAmt] = useState('')
   const [done, setDone] = useState<'partial' | 'complete'>('complete'), [note, setNote] = useState(''), [day, setDay] = useState(isoDate()), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr('')
+    const claim = me.role === 'service' && trav
+    if (claim && (!from.trim() || !to.trim() || !(Number(amt) > 0))) return setErr('Type where you travelled from and to, and the amount.')
     setBusy(true)
-    const { error } = await supabase.rpc('add_job_update', { p_inst: inst ?? null, p_ticket: ticket ?? null, p_box: box ?? null, p_done: done, p_note: note, p_proof: null, p_date: day || isoDate() })
+    const base = { p_inst: inst ?? null, p_ticket: ticket ?? null, p_box: box ?? null, p_done: done, p_note: note, p_proof: null, p_date: day || isoDate() }
+    const { error } = claim
+      ? await supabase.rpc('add_job_update_with_conveyance', { ...base, p_label: title, p_from: from, p_to: to, p_mode: mode, p_amount: Number(amt) })
+      : await supabase.rpc('add_job_update', base)
     setBusy(false); if (error) return setErr(error.message); onDone(); onClose()
   }
   return <div className="modal"><form className="card" onSubmit={save}><h3 style={{ margin: 0 }}>Update work</h3><div className="muted">{title}</div>
     <div className="bar"><button type="button" className={done === 'partial' ? 'primary' : ''} onClick={() => setDone('partial')}>Partly done</button><button type="button" className={done === 'complete' ? 'primary' : ''} onClick={() => setDone('complete')}>Fully done</button></div>
     <label>Date of this work<DateField value={day} onChange={setDay} ariaLabel="Date of work" /></label>
     <label>What was done?<textarea required rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Example: 12 of 20 locks fitted, rooms 101 to 112" /></label>
+    {me.role === 'service' && <>
+      <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 14, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={trav} onChange={(e) => setTrav(e.target.checked)} />I travelled for this work (claim conveyance)</label>
+      {trav && <div className="card" style={{ margin: 0 }}>
+        <label>Travelled from<input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Example: Office, Kalkaji" /></label>
+        <label>Travelled to<input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Example: Hotel Siddhivinayak, Jhansi" /></label>
+        <label>How did you travel?<select value={mode} onChange={(e) => setMode(e.target.value)}>{['Bike / scooter', 'Car', 'Auto / cab', 'Bus / metro / train', 'Other'].map((m) => <option key={m}>{m}</option>)}</select></label>
+        <label>Amount (₹)<input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} /></label>
+      </div>}
+    </>}
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save update'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }
