@@ -78,9 +78,9 @@ function Shell({ session }: { session: any }) {
   if (!me || !me.active) return <div className="card login"><p>Your account isn't linked to an active employee profile. Ask the administrator.</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div>
   // Who sees which menu items: technicians (role 'service') get only Inventory, Clock and Settings; sales get no Inventory or Team; admin gets everything.
   const items: string[][] = me.role === 'service'
-    ? [['after', 'Jobs'], ['conv', 'Conveyance'], ['qm', 'Quote maker'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
+    ? [['after', 'Jobs'], ['conv', 'Conveyance'], ['qm', 'Parts estimate'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
     : me.role === 'service_admin'
-    ? [['svc', 'Service team'], ['after', 'Give work'], ['qm', 'Quote maker'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
+    ? [['svc', 'Service team'], ['after', 'Give work'], ['qm', 'Parts estimate'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
     : [['dash', 'Dashboard'], ['inq', 'Inquiries'], ['quo', 'Quotations'], ...(me.role === 'admin' || me.role === 'sales' ? [['tgt', 'Targets']] : []), ...(me.role === 'admin' || me.role === 'sales' ? [['qm', 'Quote maker']] : []), ['after', 'After-sales'], ...(me.role === 'sales' && !canInv.data ? [['pack', 'Packing']] : []), ...(me.role === 'admin' ? [['svc', 'Service team'], ['conv', 'Conveyance']] : []), ['time', 'Clock'], ...(me.role === 'admin' ? [['inv', 'Inventory'], ['ins', 'Insights'], ['team', 'Team'], ['cust', 'Customer app']] : canInv.data ? [['inv', 'Inventory']] : []), ['set', 'Settings']]
   const cur = items.some(([k]) => k === (tab === 'fu' ? 'inq' : tab)) ? (tab === 'fu' ? 'inq' : tab) : items[0][0] // a technician opens straight on Jobs
   if (manual && cs.data && !cs.data.clocked_in && !unlocked) return <ClockGate me={me} status={cs.data} />
