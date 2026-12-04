@@ -6,7 +6,7 @@ const clean = (s: string) => String(s ?? '').replace(/[‘’]/g, "'").replace(/
 const NAVY = rgb(0.07, 0.2, 0.45), GREY = rgb(0.9, 0.92, 0.95), LINE = rgb(0.55, 0.58, 0.62), INK = rgb(0.08, 0.08, 0.1)
 
 // One simple page: company letterhead, the parts, the estimated total. Nothing about it is stored.
-export async function makePartsPdf(d: { date: string; who: string; lines: PartLine[]; extraName: string; extra: number; total: number }, letterhead?: Uint8Array): Promise<Uint8Array> {
+export async function makePartsPdf(d: { date: string; who: string; lines: PartLine[]; extraName: string; extra: number; sub: number; rate: number; gst: number; total: number }, letterhead?: Uint8Array): Promise<Uint8Array> {
   const pdf = await PDFDocument.create(), F = await pdf.embedFont(StandardFonts.Helvetica), B = await pdf.embedFont(StandardFonts.HelveticaBold)
   const W = 595, H = 842, M = 36, CW = W - 2 * M
   let page = pdf.addPage([W, H]), y = H - M
@@ -26,7 +26,10 @@ export async function makePartsPdf(d: { date: string; who: string; lines: PartLi
   row(['No.', 'Part', 'Qty', 'Rate (Rs.)', 'Amount (Rs.)'], B, GREY)
   d.lines.forEach((l, i) => row([String(i + 1), l.name, String(l.qty), inr(l.rate), inr(l.amount)]))
   if (d.extra > 0) row(['', d.extraName.trim() || 'Other charges', '', '', inr(d.extra)])
-  y -= 6; page.drawRectangle({ x: M, y: y - 22, width: CW, height: 24, color: GREY }); txt('Estimated total', M + 10, y - 15, 11, B); right(`Rs. ${inr(d.total)}`, M + CW - 8, y - 15, 12, B); y -= 40
+  y -= 4
+  txt('Total', M + 10, y - 13, 10); right(`Rs. ${inr(d.sub)}`, M + CW - 8, y - 13, 10); y -= 18
+  txt(`GST @ ${d.rate}%`, M + 10, y - 13, 10); right(`Rs. ${inr(d.gst)}`, M + CW - 8, y - 13, 10); y -= 20
+  page.drawRectangle({ x: M, y: y - 22, width: CW, height: 24, color: GREY }); txt('Estimated total (with GST)', M + 10, y - 15, 11, B); right(`Rs. ${inr(d.total)}`, M + CW - 8, y - 15, 12, B); y -= 40
   txt('This is an estimate only, as per our spare parts price list.', M, y, 9)
   return pdf.save()
 }
