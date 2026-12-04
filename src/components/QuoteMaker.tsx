@@ -166,11 +166,11 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {i.on && <>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${showList ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
             <label>Qty<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.qty} onChange={(e) => upItem(i.id, { qty: e.target.value })} /></label>
-            {showList && <label>List price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>}
-            <label>Price<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
+            {showList && <label>List price per piece<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.list} onChange={(e) => upItem(i.id, { list: e.target.value })} /></label>}
+            <label>Price per piece (₹)<input style={{ minWidth: 0, width: '100%' }} inputMode="decimal" value={i.special} onChange={(e) => upItem(i.id, { special: e.target.value })} /></label>
           </div>
           <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={i.free} onChange={(e) => upItem(i.id, { free: e.target.checked })} />Free (amount shows FREE)</label>
-          <div className="row"><span className="muted">Amount: {i.free ? 'FREE' : inr(lineAmount(i))}</span>{isAdmin && <button type="button" className="link" onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? 'Close details' : 'Edit wording'}</button>}</div>
+          <div className="row"><span className="muted">{i.free ? 'Amount: FREE' : num(i.qty) > 0 && num(i.special) > 0 ? `${num(i.qty)} × ${inr(num(i.special))} = ${inr(lineAmount(i))}` : 'Type the price of one piece'}</span>{isAdmin && <button type="button" className="link" onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? 'Close details' : 'Edit wording'}</button>}</div>
           {!isAdmin && !tpl.items.some((x) => x.id === i.id) && <><label>Product name<input value={i.name} onChange={(e) => upItem(i.id, { name: e.target.value })} placeholder="What is it?" /></label><button type="button" className="link" onClick={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this product</button></>}
           {isAdmin && open === i.id && <>
             <label>Item name<input value={i.name} onChange={(e) => upItem(i.id, { name: e.target.value })} /></label>
