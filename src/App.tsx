@@ -18,6 +18,7 @@ import Settings from './components/Settings'
 import AfterSales from './components/AfterSales'
 import Insights from './components/Insights'
 import QuoteLibrary from './components/QuoteLibrary'
+import Conveyance from './components/Conveyance'
 import QuoteMaker from './components/QuoteMaker'
 import Icon from './components/Icon'
 import ServiceTeam from './components/ServiceTeam'
@@ -27,7 +28,7 @@ import { maybeAutoDownload } from './lib/excel'
 
 function Shell({ session }: { session: any }) {
   const [inqFilter, setInqFilter] = useState('')
-  const [tab, setTab] = useState<'dash' | 'inq' | 'fu' | 'pack' | 'team' | 'time' | 'inv' | 'set' | 'after' | 'ins' | 'quo' | 'qm' | 'svc' | 'cust'>('dash')
+  const [tab, setTab] = useState<'dash' | 'inq' | 'fu' | 'pack' | 'team' | 'time' | 'inv' | 'set' | 'after' | 'ins' | 'quo' | 'qm' | 'conv' | 'svc' | 'cust'>('dash')
   const [menu, setMenu] = useState(false), [unlocked, setUnlocked] = useState(false)
   const conn = useRealtime()
   const { data: me, isLoading } = useQuery({
@@ -76,10 +77,10 @@ function Shell({ session }: { session: any }) {
   if (!me || !me.active) return <div className="card login"><p>Your account isn't linked to an active employee profile. Ask the administrator.</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div>
   // Who sees which menu items: technicians (role 'service') get only Inventory, Clock and Settings; sales get no Inventory or Team; admin gets everything.
   const items: string[][] = me.role === 'service'
-    ? [['after', 'Jobs'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
+    ? [['after', 'Jobs'], ['conv', 'Conveyance'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
     : me.role === 'service_admin'
     ? [['svc', 'Service team'], ['after', 'Give work'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
-    : [['dash', 'Dashboard'], ['inq', 'Inquiries'], ['quo', 'Quotations'], ...(me.role === 'admin' || me.role === 'sales' ? [['qm', 'Quote maker']] : []), ['after', 'After-sales'], ...(me.role === 'sales' && !canInv.data ? [['pack', 'Packing']] : []), ...(me.role === 'admin' ? [['svc', 'Service team']] : []), ['time', 'Clock'], ...(me.role === 'admin' ? [['inv', 'Inventory'], ['ins', 'Insights'], ['team', 'Team'], ['cust', 'Customer app']] : canInv.data ? [['inv', 'Inventory']] : []), ['set', 'Settings']]
+    : [['dash', 'Dashboard'], ['inq', 'Inquiries'], ['quo', 'Quotations'], ...(me.role === 'admin' || me.role === 'sales' ? [['qm', 'Quote maker']] : []), ['after', 'After-sales'], ...(me.role === 'sales' && !canInv.data ? [['pack', 'Packing']] : []), ...(me.role === 'admin' ? [['svc', 'Service team'], ['conv', 'Conveyance']] : []), ['time', 'Clock'], ...(me.role === 'admin' ? [['inv', 'Inventory'], ['ins', 'Insights'], ['team', 'Team'], ['cust', 'Customer app']] : canInv.data ? [['inv', 'Inventory']] : []), ['set', 'Settings']]
   const cur = items.some(([k]) => k === (tab === 'fu' ? 'inq' : tab)) ? (tab === 'fu' ? 'inq' : tab) : items[0][0] // a technician opens straight on Jobs
   if (manual && cs.data && !cs.data.clocked_in && !unlocked) return <ClockGate me={me} status={cs.data} />
   const locked = manual && cs.data && !cs.data.clocked_in
@@ -89,7 +90,7 @@ function Shell({ session }: { session: any }) {
         <button className="link" onClick={signOut}>Sign out</button></header>
       {!locked && <NotifyPopup me={me} onOpen={openNote} />}
       {locked && <LockBar status={cs.data} />}
-      <main className={locked ? 'locked' : ''}>{cur === 'dash' && <div className="hello"><h2>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}, {me.employee_name.split(' ')[0]}.</h2><p>Let’s move things forward.</p></div>}{cur === 'dash' ? <Dashboard me={me} go={(t: string, f?: string) => { setInqFilter(f ?? ''); setTab(t as any) }} /> : cur === 'inq' ? <div key={inqFilter}><Inquiries me={me} startFu={tab === 'fu'} startFilter={inqFilter} /></div> : cur === 'fu' ? <Followups me={me} /> : cur === 'time' ? <Attendance me={me} /> : cur === 'pack' ? <SalesPacking me={me} /> : cur === 'inv' ? <div key={inqFilter}><Inventory me={me} start={inqFilter} /></div> : cur === 'set' ? <Settings me={me} /> : cur === 'after' ? <div key={inqFilter}><AfterSales me={me} start={inqFilter} /></div> : cur === 'ins' ? <Insights /> : cur === 'quo' ? <QuoteLibrary /> : cur === 'qm' ? <QuoteMaker me={me} /> : cur === 'svc' ? <ServiceTeam /> : cur === 'cust' ? <CustomerAppAdmin me={me} /> : <Team />}</main>
+      <main className={locked ? 'locked' : ''}>{cur === 'dash' && <div className="hello"><h2>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}, {me.employee_name.split(' ')[0]}.</h2><p>Let’s move things forward.</p></div>}{cur === 'dash' ? <Dashboard me={me} go={(t: string, f?: string) => { setInqFilter(f ?? ''); setTab(t as any) }} /> : cur === 'inq' ? <div key={inqFilter}><Inquiries me={me} startFu={tab === 'fu'} startFilter={inqFilter} /></div> : cur === 'fu' ? <Followups me={me} /> : cur === 'time' ? <Attendance me={me} /> : cur === 'pack' ? <SalesPacking me={me} /> : cur === 'inv' ? <div key={inqFilter}><Inventory me={me} start={inqFilter} /></div> : cur === 'set' ? <Settings me={me} /> : cur === 'after' ? <div key={inqFilter}><AfterSales me={me} start={inqFilter} /></div> : cur === 'ins' ? <Insights /> : cur === 'quo' ? <QuoteLibrary /> : cur === 'qm' ? <QuoteMaker me={me} /> : cur === 'conv' ? <Conveyance me={me} /> : cur === 'svc' ? <ServiceTeam /> : cur === 'cust' ? <CustomerAppAdmin me={me} /> : <Team />}</main>
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}<nav className={menu ? 'open' : ''}>{items.map(([k, l]) => <button key={k} className={`a-${k}${cur === k ? ' on' : ''}`} onClick={() => { setInqFilter(''); setTab(k as any); setMenu(false) }}><span className="ico"><Icon name={k} /></span>{l}</button>)}</nav>
     </>
   )
