@@ -1,0 +1,102 @@
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase'
+import { saveSetting } from '../lib/settings'
+import { inr, num } from '../lib/quotePdf'
+import { defaultParts, normParts, type Part } from '../lib/partsDefaults'
+
+export function useParts() {
+  return useQuery({ queryKey: ['parts-list'], queryFn: async () => {
+    const { data } = await supabase.from('org_settings').select('value').eq('key', 'partsList').maybeSingle()
+    return normParts(data?.value) } })
+}
+
+const stepBtn: React.CSSProperties = { width: 40, height: 40, padding: 0, fontSize: 20, lineHeight: 1 }
+
+// A very simple estimate of spare-parts cost: tap + on the parts that are needed, see the total. Nothing is saved.
+export default function PartsEstimate({ me }: { me: any }) {
+  const q = useParts(), [edit, setEdit] = useState(false)
+  if (q.isLoading) return <p className="empty">Loading…</p>
+  const parts = q.data ?? defaultParts()
+  return <div>
+    {me.role === 'admin' && <div className="bar" style={{ marginBottom: 8 }}><button className={!edit ? 'primary' : ''} onClick={() => setEdit(false)}>Make an estimate</button><button className={edit ? 'primary' : ''} onClick={() => setEdit(true)}>Parts price list</button></div>}
+    {edit && me.role === 'admin' ? <PartsList me={me} parts={parts} /> : <Estimate parts={parts} />}
+  </div>
+}
+
+function Estimate({ parts }: { parts: Part[] }) {
+  const [qty, setQty] = useState<Record<string, number>>({}), [typed, setTyped] = useState<Record<string, string>>({}), [find, setFind] = useState('')
+  const [who, setWho] = useState(''), [extraName, setExtraName] = useState(''), [extra, setExtra] = useState(''), [msg, setMsg] = useState('')
+  const price = (p: Part) => (typed[p.id] !== undefined ? num(typed[p.id]) : p.price ?? 0)
+  const set = (id: string, n: number) => setQty((x) => ({ ...x, [id]: Math.max(0, Math.min(999, n)) }))
+  const lines = useMemo(() => parts.filter((p) => (qty[p.id] ?? 0) > 0).map((p) => ({ p, n: qty[p.id], amt: price(p) * qty[p.id] })), [parts, qty, typed]) // eslint-disable-line
+  const extraAmt = num(extra)
+  const total = lines.reduce((s, l) => s + l.amt, 0) + extraAmt
+  const shown = parts.filter((p) => p.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const text = () => {
+    const out = ['Spare parts estimate']
+    if (who.trim()) out.push(`For: ${who.trim()}`)
+    out.push('', ...lines.map((l) => `${l.p.name} - ${l.n} x ${inr(price(l.p))} = Rs ${inr(l.amt)}`))
+    if (extraAmt > 0) out.push(`${extraName.trim() || 'Other charges'} = Rs ${inr(extraAmt)}`)
+    out.push('', `Estimated total: Rs ${inr(total)}`, '(Estimate only)')
+    return out.join('\n')
+  }
+  async function share() {
+    setMsg('')
+    try { if ((navigator as any).share) { await (navigator as any).share({ text: text() }); return } } catch (x: any) { if (x?.name === 'AbortError') return }
+    try { await navigator.clipboard.writeText(text()); setMsg('Copied. Paste it in WhatsApp.') } catch { setMsg('Could not share from here.') }
+  }
+  const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setMsg('') }
+  return <div style={{ display: 'grid', gap: 10 }}>
+    <div className="card"><b>Spare parts estimate</b><span className="muted">Tap + on each part that is needed. The total is only an estimate and is not saved.</span>
+      <label>Customer / hotel (optional)<input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Who is this for?" /></label>
+      <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a part…" />
+    </div>
+    {shown.map((p) => { const n = qty[p.id] ?? 0, unset = p.price == null; return <div className="card" key={p.id} style={{ borderColor: n > 0 ? 'var(--accent)' : undefined }}>
+      <div className="row" style={{ alignItems: 'center', gap: 8 }}>
+        <div style={{ minWidth: 0, flex: 1 }}><b>{p.name}</b><div className="muted">{unset && typed[p.id] === undefined ? 'Price varies' : `₹${inr(price(p))} each`}</div></div>
+        <button type="button" style={stepBtn} aria-label={`Less ${p.name}`} onClick={() => set(p.id, n - 1)} disabled={n === 0}>−</button>
+        <input inputMode="numeric" aria-label={`Quantity of ${p.name}`} style={{ width: 52, textAlign: 'center', padding: '8px 2px' }} value={n || ''} placeholder="0" onChange={(e) => set(p.id, parseInt(e.target.value.replace(/\D/g, '')) || 0)} />
+        <button type="button" className="primary" style={stepBtn} aria-label={`More ${p.name}`} onClick={() => set(p.id, n + 1)}>+</button>
+      </div>
+      {n > 0 && unset && <label>Price of one (₹)<input inputMode="decimal" value={typed[p.id] ?? ''} onChange={(e) => setTyped((x) => ({ ...x, [p.id]: e.target.value }))} placeholder="Type the price" /></label>}
+      {n > 0 && <div className="muted">{n} × ₹{inr(price(p))} = <b>₹{inr(price(p) * n)}</b></div>}
+    </div> })}
+    {!shown.length && <p className="empty">No part with that name.</p>}
+    <div className="card"><b>Anything else (optional)</b>
+      <label>What for<input value={extraName} onChange={(e) => setExtraName(e.target.value)} placeholder="e.g. Courier, visit charge" /></label>
+      <label>Amount (₹)<input inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="0" /></label>
+    </div>
+    <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
+      <div className="row"><span>Estimated total{lines.length ? ` (${lines.length} part${lines.length > 1 ? 's' : ''})` : ''}</span><b style={{ fontSize: 20 }}>₹{inr(total)}</b></div>
+      {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
+      <div className="bar"><button className="primary" disabled={!lines.length && !extraAmt} onClick={share}>Share estimate</button><button onClick={clear} disabled={!lines.length && !extraAmt && !who}>Clear</button></div>
+    </div>
+  </div>
+}
+
+// Admin only: change the parts and prices everyone sees.
+function PartsList({ me, parts }: { me: any; parts: Part[] }) {
+  const qc = useQueryClient(), [list, setList] = useState<{ id: string; name: string; price: string }[]>(() => parts.map((p) => ({ id: p.id, name: p.name, price: p.price == null ? '' : String(p.price) }))), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  const up = (id: string, p: Partial<{ name: string; price: string }>) => setList((x) => x.map((r) => (r.id === id ? { ...r, ...p } : r)))
+  async function save() {
+    setBusy(true); setMsg('')
+    const clean = list.filter((r) => r.name.trim()).map((r) => ({ id: r.id, name: r.name.trim(), price: r.price.trim() === '' ? null : num(r.price) }))
+    const e = await saveSetting('partsList', clean, me.id)
+    setBusy(false); setMsg(e ?? 'Saved. Everyone now sees these parts and prices.'); if (!e) qc.invalidateQueries({ queryKey: ['parts-list'] })
+  }
+  return <div style={{ display: 'grid', gap: 10 }}>
+    <div className="card"><b>Parts price list</b><span className="muted">Change a name or price, or add a part. Leave the price empty if it varies (the technician types it).</span></div>
+    {list.map((r) => <div className="card" key={r.id}>
+      <label>Part<input value={r.name} onChange={(e) => up(r.id, { name: e.target.value })} /></label>
+      <label>Price of one (₹)<input inputMode="decimal" value={r.price} onChange={(e) => up(r.id, { price: e.target.value })} placeholder="Varies" /></label>
+      <button type="button" className="link" onClick={() => setList((x) => x.filter((y) => y.id !== r.id))}>Remove</button>
+    </div>)}
+    <button type="button" className="link" onClick={() => setList((x) => [...x, { id: 'p' + Date.now(), name: '', price: '' }])}>+ Add a part</button>
+    <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
+      {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
+      <button className="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save for everyone'}</button>
+      <button type="button" className="link" onClick={() => { if (confirm('Go back to the standard price list?')) setList(defaultParts().map((p) => ({ id: p.id, name: p.name, price: p.price == null ? '' : String(p.price) }))) }}>Reset to standard list</button>
+    </div>
+  </div>
+}

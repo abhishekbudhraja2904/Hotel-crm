@@ -7,6 +7,7 @@ import { one } from '../lib/quotes'
 import { makeQuotePdf, totals, inr, num, lineAmount, IMG_FILES, type QData, type QItem, type QRow } from '../lib/quotePdf'
 import { useQuoteTemplate, type QTemplate } from '../lib/quoteTemplate'
 import QuoteSetup from './QuoteSetup'
+import PartsEstimate from './PartsEstimate'
 
 // Quote maker: type the customer and the prices, get the OFORT quotation as a PDF. Prices are never saved anywhere;
 // only "which quotation was made, for whom, and what was in it" is kept as history.
@@ -15,7 +16,16 @@ const keep = (k: string, d: string) => { try { return localStorage.getItem('qm-'
 const remember = (k: string, v: string) => { try { localStorage.setItem('qm-' + k, v) } catch { /* ignore */ } }
 
 // Everyone makes quotations; only the admin can open "Quotation setup" to change the wording, extras, notes, GST and payment terms.
+// Service staff get a simple spare-parts estimate; sales and the admin get both the quotation maker and the parts estimate.
 export default function QuoteMaker({ me }: { me: any }) {
+  const [which, setWhich] = useState<'quote' | 'parts'>('quote')
+  if (me.role === 'service' || me.role === 'service_admin') return <PartsEstimate me={me} />
+  return <>
+    <div className="bar" style={{ marginBottom: 8 }}><button className={which === 'quote' ? 'primary' : ''} onClick={() => setWhich('quote')}>Quotation (sales)</button><button className={which === 'parts' ? 'primary' : ''} onClick={() => setWhich('parts')}>Spare parts estimate</button></div>
+    {which === 'quote' ? <SalesQuoteMaker me={me} /> : <PartsEstimate me={me} />}
+  </>
+}
+function SalesQuoteMaker({ me }: { me: any }) {
   const tpl = useQuoteTemplate(), [mode, setMode] = useState<'make' | 'setup'>('make')
   if (tpl.isLoading || !tpl.data) return <section><h3>Quote maker</h3><p className="empty">Loading…</p></section>
   return <>
