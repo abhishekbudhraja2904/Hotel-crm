@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { saveSetting } from '../lib/settings'
 import { inr, num } from '../lib/quotePdf'
+import { makePartsPdf } from '../lib/partsPdf'
+import { fmtDate, isoDate } from '../lib/dates'
 import { defaultParts, normParts, type Part } from '../lib/partsDefaults'
 
 export function useParts() {
@@ -41,10 +43,26 @@ function Estimate({ parts }: { parts: Part[] }) {
     out.push('', `Estimated total: Rs ${inr(total)}`, '(Estimate only)')
     return out.join('\n')
   }
+  const [busy, setBusy] = useState(false)
+  async function build() {
+    const r = await fetch('/quote/letterhead.png'), lh = r.ok ? new Uint8Array(await r.arrayBuffer()) : undefined
+    const bytes = await makePartsPdf({ date: fmtDate(isoDate()), who, lines: lines.map((l) => ({ name: l.p.name, qty: l.n, rate: price(l.p), amount: l.amt })), extraName, extra: extraAmt, total }, lh)
+    const name = `Spare-parts-estimate${who.trim() ? '_' + who.trim().replace(/[^\w-]+/g, '_') : ''}.pdf`
+    return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), name }
+  }
+  async function download() {
+    setBusy(true); setMsg('')
+    try { const f = await build(); const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg(`Downloaded ${f.name}. Look in your Downloads folder.`) } catch (x: any) { setMsg('Could not make the PDF: ' + (x?.message ?? x)) }
+    setBusy(false)
+  }
   async function share() {
     setMsg('')
-    try { if ((navigator as any).share) { await (navigator as any).share({ text: text() }); return } } catch (x: any) { if (x?.name === 'AbortError') return }
-    try { await navigator.clipboard.writeText(text()); setMsg('Copied. Paste it in WhatsApp.') } catch { setMsg('Could not share from here.') }
+    try {
+      const f = await build(), file = new File([f.blob], f.name, { type: 'application/pdf' })
+      if ((navigator as any).canShare?.({ files: [file] })) { await (navigator as any).share({ files: [file], title: f.name }); return }
+      if ((navigator as any).share) { await (navigator as any).share({ text: text() }); return }
+    } catch (x: any) { if (x?.name === 'AbortError') return }
+    try { await navigator.clipboard.writeText(text()); setMsg('Copied. Paste it in WhatsApp.') } catch { setMsg('Could not share from here. Use Download PDF.') }
   }
   const clear = () => { setQty({}); setTyped({}); setExtra(''); setExtraName(''); setWho(''); setMsg('') }
   return <div style={{ display: 'grid', gap: 10 }}>
@@ -70,7 +88,7 @@ function Estimate({ parts }: { parts: Part[] }) {
     <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
       <div className="row"><span>Estimated total{lines.length ? ` (${lines.length} part${lines.length > 1 ? 's' : ''})` : ''}</span><b style={{ fontSize: 20 }}>₹{inr(total)}</b></div>
       {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
-      <div className="bar"><button className="primary" disabled={!lines.length && !extraAmt} onClick={share}>Share estimate</button><button onClick={clear} disabled={!lines.length && !extraAmt && !who}>Clear</button></div>
+      <div className="bar"><button className="primary" disabled={busy || (!lines.length && !extraAmt)} onClick={download}>{busy ? 'Making PDF…' : 'Download PDF'}</button><button disabled={busy || (!lines.length && !extraAmt)} onClick={share}>Share</button><button onClick={clear} disabled={!lines.length && !extraAmt && !who}>Clear</button></div>
     </div>
   </div>
 }
