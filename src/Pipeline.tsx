@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './components/Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { moveStage } from '../lib/stage'
@@ -29,7 +30,7 @@ export default function Pipeline() {
         <div className="card" key={r.id} style={{ borderLeftColor: colour(r.sales_stage) }}>
           <div className="row"><b>{r.customers?.customer_name}</b><span className="pill">{r.priority}</span></div>
           <div className="muted">{r.inquiry_number}</div>
-          <select value={r.sales_stage} onChange={(e) => move(r, e.target.value)}>{STAGES.map(([s]) => <option key={s}>{s}</option>)}</select>
+          <Sel value={r.sales_stage} onChange={(e) => move(r, e.target.value)}>{STAGES.map(([s]) => <option key={s}>{s}</option>)}</Sel>
         </div>))}
     </section>
   )

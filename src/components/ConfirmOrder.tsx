@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useWorkload } from '../lib/workload'
@@ -54,7 +55,7 @@ export default function ConfirmOrder({ inquiry, onConfirm, onClose }: { inquiry:
       <div className="okbox"><b>✓ Order confirmed</b></div>
       <WhoFor inquiry={inquiry} />
       {packNo ? <><div className="muted">Packing number for this order</div><div className="pack-big">{packNo}</div><p className="muted" style={{ margin: 0 }}>Write this number on every carton of this order.</p></> : <p className="muted">The packing number will show on the inquiry.</p>}
-      <label>Who will collect and pack this order?<select value={packer} onChange={(e) => setPacker(e.target.value)}><option value="">Choose who packs…</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</select></label>
+      <label>Who will collect and pack this order?<Sel value={packer} onChange={(e) => setPacker(e.target.value)}><option value="">Choose who packs…</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</Sel></label>
       {packerSaved ? <div className="okbox">✓ Assigned to {packerSaved}. It shows on their screen when you mark the order ready.</div> : <button onClick={assign}>Assign packing</button>}
       {err && <p className="msg">{err}</p>}
       <button className="primary bigbtn" onClick={onClose}>Done</button>
@@ -69,10 +70,10 @@ export default function ConfirmOrder({ inquiry, onConfirm, onClose }: { inquiry:
       {items.data?.map((i) => { const v = val(i), q = Number(i.quantity ?? 0); return (
         <div key={i.id} style={{ display: 'grid', gap: 4 }}>
           <b>{i.product_name_snapshot} × {i.quantity ?? '?'}</b>
-          <select value={v} onChange={(e) => setPick({ ...pick, [i.id]: e.target.value })}>
+          <Sel value={v} onChange={(e) => setPick({ ...pick, [i.id]: e.target.value })}>
             <option value="">Not a stock item (no stock blocked)</option>
             {productOptions(prods.data ?? [])}
-          </select>
+          </Sel>
           {needHand(i) && <div className="warnbox" style={{ display: 'grid', gap: 6 }}>
             <b>Which handle? (required)</b>
             <span>How many of the {q || '?'} locks are Left-handle and how many Right-handle? This decides which lock is packed.</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate as fmt, isoDate } from '../lib/dates'
@@ -104,10 +105,10 @@ function InstForm({ me, onClose, onDone }: { me: any; onClose: () => void; onDon
     setBusy(false); if (error) return setErr(error.message); onClose(); onDone()
   }
   return <div className="modal"><form className="card" onSubmit={save}><h3 style={{ margin: 0 }}>Give installation work</h3>
-    <label>Dispatched order (optional)<select value={f.order} onChange={(e) => pick(e.target.value)}><option value="">Not from the list</option>{orders.data?.map((o: any) => <option key={o.inquiry_id} value={o.inquiry_id}>{o.customer} · {o.inquiry_number}</option>)}</select></label>
+    <label>Dispatched order (optional)<Sel value={f.order} onChange={(e) => pick(e.target.value)}><option value="">Not from the list</option>{orders.data?.map((o: any) => <option key={o.inquiry_id} value={o.inquiry_id}>{o.customer} · {o.inquiry_number}</option>)}</Sel></label>
     <CustomerPick site={f.site} city={f.city} onChange={(site, city) => setF({ ...f, site, city })} />
     <label>What is to be installed<input value={f.what} onChange={(e) => setF({ ...f, what: e.target.value })} /></label>
-    <label>Give to<select value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })}><option value="">Choose…</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+    <label>Give to<Sel value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })}><option value="">Choose…</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
     <label>Planned date<DateField value={f.on} onChange={(v) => setF({ ...f, on: v })} ariaLabel="Installed on" /></label>
     <label>Warranty (months, starts when work is completed)<input type="number" min="0" value={f.months} onChange={(e) => setF({ ...f, months: e.target.value })} /></label>
     <label>Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
@@ -134,13 +135,13 @@ function TicketForm({ me, sites, onClose, onDone }: { me: any; sites: any[]; onC
     setBusy(false); if (error) return setErr(error.message); onDone(); onClose()
   }
   return <div className="modal"><form className="card" onSubmit={save}><h3 style={{ margin: 0 }}>New service ticket</h3>
-    <label>Installation<select value={f.inst} onChange={(e) => setF({ ...f, inst: e.target.value })}><option value="">Not in the list</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.site_name} · {fmt(s.installed_on)}</option>)}</select></label>
+    <label>Installation<Sel value={f.inst} onChange={(e) => setF({ ...f, inst: e.target.value })}><option value="">Not in the list</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.site_name} · {fmt(s.installed_on)}</option>)}</Sel></label>
     {!f.inst && <CustomerPick buyersOnly site={f.site} city={f.city} onChange={(site, city) => setF({ ...f, site, city })} />}
-    <label>Type of problem<select value={f.kind} onChange={(e) => { const k = e.target.value; setF({ ...f, kind: k, to: k === 'Software' && desk.data ? desk.data.id : f.to === desk.data?.id ? '' : f.to }) }}><option value="Technical">🔧 Technical (hardware / on site)</option><option value="Software">💻 Software</option></select></label>
+    <label>Type of problem<Sel value={f.kind} onChange={(e) => { const k = e.target.value; setF({ ...f, kind: k, to: k === 'Software' && desk.data ? desk.data.id : f.to === desk.data?.id ? '' : f.to }) }}><option value="Technical">🔧 Technical (hardware / on site)</option><option value="Software">💻 Software</option></Sel></label>
     <label>What is wrong?<input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
     <label>More details<input value={f.details} onChange={(e) => setF({ ...f, details: e.target.value })} /></label>
-    <label>Priority<select value={f.pr} onChange={(e) => setF({ ...f, pr: e.target.value })}><option>Low</option><option>Medium</option><option>High</option></select></label>
-    <label>Give to<select value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+    <label>Priority<Sel value={f.pr} onChange={(e) => setF({ ...f, pr: e.target.value })}><option>Low</option><option>Medium</option><option>High</option></Sel></label>
+    <label>Give to<Sel value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Open ticket'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }
 
@@ -168,7 +169,7 @@ function BoxFromTicket({ t, onClose, onDone }: { t: any; onClose: () => void; on
     <div className="muted">S-{String(t.seq).padStart(3, '0')} · {t.title} · {t.site_name}</div>
     <label>Courier / how it came<input value={f.courier} onChange={(e) => setF({ ...f, courier: e.target.value })} /></label>
     <label>Note (what the customer says is wrong)<input required value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-    <label>Give the box to<select value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+    <label>Give the box to<Sel value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}><option value="">Not assigned</option>{emps.data?.map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
     <label>Received on (leave empty for today)<DateField value={f.on} onChange={(v) => setF({ ...f, on: v })} ariaLabel="Received on" /></label>
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy || !f.notes.trim()}>{busy ? 'Saving…' : 'Open repair box'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }

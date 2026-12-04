@@ -1,4 +1,5 @@
 import { ReactNode, useRef, useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useSettings, saveSetting } from '../lib/settings'
@@ -76,7 +77,7 @@ export default function Catalogue({ categoryEditor, meId }: { categoryEditor?: R
     {draggable && <span role="button" aria-label="Drag to change the order" title="Drag to change the order" onPointerDown={(e) => { groupRef.current = group; startDrag(e, p) }} style={{ cursor: 'grab', touchAction: 'none', userSelect: 'none', fontSize: 22, padding: '0 10px 0 2px', color: 'var(--muted, #8b8f86)' }}>⠿</span>}
     <div style={{ flex: 1, minWidth: 0 }}>
       {pickFor === p.id
-        ? <select autoFocus value={p.product_category} onChange={(e) => changeCat(p, e.target.value)} onBlur={() => setPickFor(null)}>{[...new Set([p.product_category, ...categories])].map((c) => <option key={c}>{c}</option>)}</select>
+        ? <Sel autoFocus value={p.product_category} onChange={(e) => changeCat(p, e.target.value)} onBlur={() => setPickFor(null)}>{[...new Set([p.product_category, ...categories])].map((c) => <option key={c}>{c}</option>)}</Sel>
         : <button className="link" style={{ fontWeight: 700, textAlign: 'left' }} title="Press to change the category" onClick={() => setPickFor(p.id)}>{p.product_name} ▾</button>}
       <div className="muted">{q ? `${p.product_category} · ` : ''}{p.product_code ? `${p.product_code} · ` : ''}{p.unit}{Number(p.low_stock_level) > 0 ? ` · alert at ${Number(p.low_stock_level)}` : ''}{p.family ? ` · Group: ${p.family}` : ''}</div></div>
     <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{draggable && <button className="link" onClick={() => top(p)}>Top</button>}<button className="link" onClick={() => setEdit(p)}>Edit</button><button className="link" onClick={() => confirm(`Hide ${p.product_name}?`) && setActive(p, false)}>Hide</button></span></div>
@@ -118,7 +119,7 @@ function ProductEditor({ product, startCat, others, categories, onClose, onDone 
   return <div className="modal"><form className="card" onSubmit={save}>
     <h3 style={{ margin: 0 }}>{product ? 'Edit product' : 'Add product'}</h3>
     <label>Name<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-    <label>Category<select value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
+    <label>Category<Sel value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</Sel></label>
     <label>Product code (optional)<input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></label>
     <label>Counted in (for example pcs, sets, cards)<input value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} /></label>
     <label>Description (optional)<input value={f.desc} onChange={(e) => setF({ ...f, desc: e.target.value })} /></label>

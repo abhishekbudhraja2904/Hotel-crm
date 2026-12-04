@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useEmps, useEmpsAndDesk, useDesk } from './Pickers'
@@ -24,6 +25,6 @@ function HandOver({ kind, id, currentId, title, onClose }: { kind: string; id: s
   }
   return <div className="modal" onClick={(e) => e.stopPropagation()}><form className="card" onSubmit={go}><h3 style={{ margin: 0 }}>Give this work to someone else</h3><div className="muted">{title}</div>
     <p className="muted" style={{ margin: 0 }}>Use this when you are not available. The other person is told at once, and the work leaves your list.</p>
-    <label>Give to<select required value={to} onChange={(e) => setTo(e.target.value)}><option value="">Choose…</option>{emps.data?.filter((x: any) => x.id !== currentId).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>
+    <label>Give to<Sel required value={to} onChange={(e) => setTo(e.target.value)}><option value="">Choose…</option>{emps.data?.filter((x: any) => x.id !== currentId).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy || !to}>{busy ? 'Saving…' : 'Give the work'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { QSTATUS, qclass, one } from '../lib/quotes'
@@ -18,8 +19,8 @@ export default function QuoteLibrary() {
       <h3>Quotations</h3>
       <input className="search" placeholder="Search by customer, product, quote or inquiry number" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="bar">
-        <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All statuses</option>{QSTATUS.map((s) => <option key={s}>{s}</option>)}</select>
-        {names.length > 1 && <select value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{names.map((n) => <option key={n}>{n}</option>)}</select>}
+        <Sel value={st} onChange={(e) => setSt(e.target.value)}><option value="">All statuses</option>{QSTATUS.map((s) => <option key={s}>{s}</option>)}</Sel>
+        {names.length > 1 && <Sel value={who} onChange={(e) => setWho(e.target.value)}><option value="">Everyone</option>{names.map((n) => <option key={n}>{n}</option>)}</Sel>}
       </div>
       {isLoading && <p className="empty">Loading…</p>}
       {error && <p className="msg">{(error as any).message}</p>}

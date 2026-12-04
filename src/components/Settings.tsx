@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sel from './Sel'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { getTheme, setTheme, Theme } from '../lib/theme'
@@ -68,7 +69,7 @@ function TileEditor({ tiles, stages, onSave }: { tiles: Tile[]; stages: string[]
         {r.kind !== 'stage' ? <span className="muted">Counts: {KIND_HELP[r.kind]}</span> : <>
           <span className="muted">Counts inquiries in these stages:</span>
           <div className="checks">{stages.map((st) => <label key={st} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'inherit' }}><input type="checkbox" style={{ width: 16, height: 16, padding: 0 }} checked={(r.stages ?? []).includes(st)} onChange={() => toggle(i, st)} />{st}</label>)}</div>
-          <label>Time window<select value={r.period ?? 'all'} onChange={(e) => upd(i, { period: e.target.value as any })}><option value="all">All time</option><option value="month">This month (by last change)</option><option value="today">Today (by last change)</option></select></label></>}
+          <label>Time window<Sel value={r.period ?? 'all'} onChange={(e) => upd(i, { period: e.target.value as any })}><option value="all">All time</option><option value="month">This month (by last change)</option><option value="today">Today (by last change)</option></Sel></label></>}
       </div>)}
       <div className="bar"><button type="button" onClick={() => setRows([...rows, { id: 't' + Date.now(), label: 'New count', kind: 'stage', stages: [], period: 'all' }])}>+ Add a stage count</button>
         <button type="button" className="link" onClick={() => setRows(DEFAULT_TILES)}>Reset to standard tiles</button></div>

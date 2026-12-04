@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDateTime } from '../lib/dates'
@@ -67,10 +68,10 @@ export default function CustomerApp({ customerId, name, isAdmin, onClose }: { cu
             Installation technician: <b>{tech.data.name}</b>{tech.data.wa ? ` · +${tech.data.wa}` : ' (no WhatsApp number saved in Team)'}{tech.data.site ? ` · ${tech.data.site}` : ''}
           </div>}
           {isAdmin && s.code && <label style={{ marginTop: 6 }}>Change contact
-            <select value={s.contact_id ?? ''} onChange={(e) => changeContact(e.target.value)}>
+            <Sel value={s.contact_id ?? ''} onChange={(e) => changeContact(e.target.value)}>
               <option value="">Office backup number</option>
               {(staff.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}{x.phone ? '' : ' (no WhatsApp saved)'}</option>)}
-            </select></label>}
+            </Sel></label>}
 
           <button className="primary" disabled={busy} onClick={invite} style={{ width: '100%', marginTop: 12 }}>
             {busy ? 'Preparing…' : s.invited ? 'Reset PIN & send on WhatsApp' : 'Send app invite on WhatsApp'}

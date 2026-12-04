@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useCatalogue } from './ItemsEditor'
@@ -42,12 +43,12 @@ export default function AddOldCustomer({ me, onClose, onAdded }: { me: any; onCl
     <label>Customer name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
     <label>Phone number<input inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
     <label>City<input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
-    {isAdmin && <label>Salesperson<select value={f.assign} onChange={(e) => setF({ ...f, assign: e.target.value })}><option value="">Me</option>{(emps.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select></label>}
+    {isAdmin && <label>Salesperson<Sel value={f.assign} onChange={(e) => setF({ ...f, assign: e.target.value })}><option value="">Me</option>{(emps.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel></label>}
     <label>Date they bought<DateField value={when} onChange={setWhen} ariaLabel="Purchase date" /></label>
     <b>What they bought</b>
     {rows.map((r) => <div key={r.key} style={{ display: 'grid', gap: 6, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-      <select value={r.pid} onChange={(e) => upd(r.key, { pid: e.target.value })}><option value="">Choose product…</option>
-        {prods.map((p) => <option key={p.id} value={p.id}>{p.product_name}</option>)}<option value={OTHER}>Other (older model, type the name)</option></select>
+      <Sel value={r.pid} onChange={(e) => upd(r.key, { pid: e.target.value })}><option value="">Choose product…</option>
+        {prods.map((p) => <option key={p.id} value={p.id}>{p.product_name}</option>)}<option value={OTHER}>Other (older model, type the name)</option></Sel>
       {r.pid === OTHER && <input placeholder="Product name" value={r.name} onChange={(e) => upd(r.key, { name: e.target.value })} />}
       <div className="bar"><input inputMode="decimal" placeholder="Quantity" value={r.qty} onChange={(e) => upd(r.key, { qty: e.target.value.replace(/[^0-9.]/g, '') })} />
         {rows.length > 1 && <button type="button" className="link" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>Remove</button>}</div>

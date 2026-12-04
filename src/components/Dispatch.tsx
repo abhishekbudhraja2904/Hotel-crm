@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useWorkload } from '../lib/workload'
@@ -71,7 +72,7 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
       <WhoFor inquiry={inquiry} />
       {pk.data?.packing_no ? <div><div className="muted">Packing number for this whole order</div><div className="pack-big">{pk.data.packing_no}</div></div> : <p className="muted">No packing number yet.</p>}
       {allSent && <div className="okbox">✓ Whole order dispatched</div>}
-      {canAct && !allSent && <label>Packing assigned to<select value={pk.data?.packer_id ?? ''} onChange={(e) => setPacker(e.target.value)}><option value="">Not assigned</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</select></label>}
+      {canAct && !allSent && <label>Packing assigned to<Sel value={pk.data?.packer_id ?? ''} onChange={(e) => setPacker(e.target.value)}><option value="">Not assigned</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</Sel></label>}
       {msg && <div className="warnbox" style={{ fontWeight: 600 }}>{msg}{/Left \/ Right/.test(msg) && <div className="muted" style={{ fontWeight: 400 }}>Open Inventory → Packing, find this order and use “Left / Right” to say how many of each handle, then assign packing again.</div>}</div>}
       {canAct && !allSent && pk.data?.packer_id && (pk.data.packed_at
         ? <div className="okbox">Packing done · {fmtDateTime(pk.data.packed_at)}</div>
@@ -81,7 +82,7 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
       {isAdm && !ep && <div><button className="link" onClick={() => setEp({ packer: pk.data?.packer_id ?? '', packed: !!pk.data?.packed_at, at: localIso(pk.data?.packed_at) })}>✏️ Edit packing (admin)</button></div>}
       {isAdm && ep && <div className="card" style={{ margin: 0, display: 'grid', gap: 6 }}>
         <b>Edit packing</b>
-        <label>Packed by<select value={ep.packer} onChange={(e) => setEp({ ...ep, packer: e.target.value })}><option value="">Not assigned</option>{(allStaff.data ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.id === me.id ? '🙋 Myself' : t.employee_name}</option>)}</select></label>
+        <label>Packed by<Sel value={ep.packer} onChange={(e) => setEp({ ...ep, packer: e.target.value })}><option value="">Not assigned</option>{(allStaff.data ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.id === me.id ? '🙋 Myself' : t.employee_name}</option>)}</Sel></label>
         <div className="bar"><button type="button" className={ep.packed ? 'primary' : ''} onClick={() => setEp({ ...ep, packed: true })}>Packed</button><button type="button" className={!ep.packed ? 'primary' : ''} onClick={() => setEp({ ...ep, packed: false })}>Not packed yet</button></div>
         {ep.packed && <label>Packed on<input type="datetime-local" value={ep.at} max={localIso()} onChange={(e) => setEp({ ...ep, at: e.target.value })} /></label>}
         {!ep.packed && <div className="muted">Choosing "Not packed yet" re-opens the packing, so the packer can mark it done again.</div>}

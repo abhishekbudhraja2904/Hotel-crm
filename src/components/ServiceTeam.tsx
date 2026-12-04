@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate, isoDate } from '../lib/dates'
@@ -23,9 +24,9 @@ export default function ServiceTeam() {
     {bar}
     <div className="card" style={{ margin: 0 }}>
       <div className="bar">
-        <select value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{uniq('technician_id', 'technician').map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</select>
-        <select value={exec} onChange={(e) => setExec(e.target.value)}><option value="">All sales executives</option>{uniq('sales_exec_id', 'sales_exec').map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</select>
-        <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All statuses</option>{statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <Sel value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{uniq('technician_id', 'technician').map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</Sel>
+        <Sel value={exec} onChange={(e) => setExec(e.target.value)}><option value="">All sales executives</option>{uniq('sales_exec_id', 'sales_exec').map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</Sel>
+        <Sel value={st} onChange={(e) => setSt(e.target.value)}><option value="">All statuses</option>{statuses.map((s) => <option key={s}>{s}</option>)}</Sel></div>
       <div className="bar"><label style={{ flex: 1 }}>From<DateField value={from} onChange={setFrom} ariaLabel="From date" /></label><label style={{ flex: 1 }}>To<DateField value={to} onChange={setTo} ariaLabel="To date" /></label></div>
     </div>
     {isLoading && <p className="empty">Loading…</p>}
@@ -61,7 +62,7 @@ function DailyReport({ data, loading }: { data: any; loading: boolean }) {
   return <>
     <div className="card" style={{ margin: 0 }}>
       <div className="bar"><label style={{ flex: 1 }}>From<DateField value={from} onChange={setFrom} ariaLabel="From date" /></label><label style={{ flex: 1 }}>To<DateField value={to} onChange={setTo} ariaLabel="To date" /></label></div>
-      <select value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{techs.map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</select>
+      <Sel value={tech} onChange={(e) => setTech(e.target.value)}><option value="">All technicians</option>{techs.map(([id, n]) => <option key={id as string} value={id as string}>{n as string}</option>)}</Sel>
     </div>
     {open.length > 0 && <div className="card" style={{ margin: 0 }}><b>Work still open</b>{open.map((o) => <div key={o.id as string} className="muted">{o.name as string}: {o.n} job{o.n > 1 ? 's' : ''} open · last update {o.last ? fmtDate(o.last) : 'never'}</div>)}</div>}
     {(loading || rep.isLoading) && <p className="empty">Loading…</p>}

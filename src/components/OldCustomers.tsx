@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate } from '../lib/dates'
@@ -48,7 +49,7 @@ export default function OldCustomers({ me, onReorder }: { me: any; onReorder: (c
       </div></div> })()}
     {appFor && <CustomerApp customerId={appFor.id} name={appFor.name} isAdmin={isAdmin} onClose={() => setAppFor(null)} />}
     <div className="bar"><input placeholder="Search old customers…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {isAdmin && <select value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{(emps.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</select>}</div>
+      {isAdmin && <Sel value={emp} onChange={(e) => setEmp(e.target.value)}><option value="">All staff</option>{(emps.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.employee_name}</option>)}</Sel>}</div>
     <p className="muted" style={{ margin: 0 }}>{list.length} customers who have ordered before{isAdmin && !emp ? '' : isAdmin ? ' (this salesperson)' : ' (your clients)'}. Open a group to see them and start a repeat order.</p>
     {orders.isLoading && <p className="empty">Loading…</p>}
     {orders.error && <p className="msg">{(orders.error as any).message}</p>}

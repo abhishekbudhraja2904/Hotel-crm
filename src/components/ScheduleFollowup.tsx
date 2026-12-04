@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import WhoFor from './WhoFor'
@@ -27,7 +28,7 @@ export default function ScheduleFollowup({ me, inquiryId, assignedTo, title, who
       <WhoFor c={who} />
       <div className="bar">{quick.map(([l, n]) => <button type="button" key={l} className={when === local(at10(n)) ? 'primary' : ''} onClick={() => setWhen(local(at10(n)))}>{l}</button>)}</div>
       <label>Date and time<DateTimeField value={when} onChange={setWhen} /></label>
-      <label>How<select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+      <label>How<Sel value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Sel></label>
       <label>Note (optional)<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
       {err && <p className="msg">{err}</p>}
       <button className="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Schedule follow-up'}</button>

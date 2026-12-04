@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { inr } from '../lib/money'
@@ -125,8 +126,8 @@ export default function Targets({ me }: { me: any }) {
     {edit && <div className="modal"><div className="card"><h3 style={{ margin: 0 }}>{who(edit)} · {ym}</h3>
       <p className="muted" style={{ margin: 0 }}>Add whatever suits this person: pieces sold ("Hotel lock: 40"), or type your own, like "Help close orders: 10". For your own kind, the person adds progress by hand.</p>
       {list.map((r, i) => <div key={i} className="card" style={{ margin: 0 }}>
-        <label>Target type<select value={r.metric} onChange={(e) => upd(i, { metric: e.target.value })}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></label>
-        {r.metric === 'units' && <label>Which product<select value={r.category} onChange={(e) => upd(i, { category: e.target.value })}><option value="">Choose…</option>{(cats.data ?? []).map((c) => <option key={c}>{c}</option>)}</select></label>}
+        <label>Target type<Sel value={r.metric} onChange={(e) => upd(i, { metric: e.target.value })}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</Sel></label>
+        {r.metric === 'units' && <label>Which product<Sel value={r.category} onChange={(e) => upd(i, { category: e.target.value })}><option value="">Choose…</option>{(cats.data ?? []).map((c) => <option key={c}>{c}</option>)}</Sel></label>}
         {r.metric === 'custom' && <label>What is it? (you decide)<input value={r.category} onChange={(e) => upd(i, { category: e.target.value })} placeholder="Example: Help close orders" /></label>}
         <label>Target<input inputMode="decimal" value={r.value} onChange={(e) => upd(i, { value: e.target.value })} /></label>
         <button type="button" className="link" onClick={() => setList((l) => l.filter((_, k) => k !== i))}>Remove this target</button>

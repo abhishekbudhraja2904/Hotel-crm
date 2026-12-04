@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Sel from './Sel'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 // Admin: which parts make one lock of this model. Parts come from the Spare parts list and can be shared by many models.
@@ -21,7 +22,7 @@ export default function LockParts({ product, current, onClose, onDone }: { produ
       <div className="muted">Choose every part that goes into ONE lock. When an order is dispatched and there are not enough finished locks, these parts are used up automatically. Add new parts under Spare parts.</div>
       {rows.map((r, i) => (
         <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 36px', gap: 6 }}>
-          <select value={r.spare_id} onChange={(e) => set(i, 'spare_id', e.target.value)}><option value="">Choose part…</option>{(spares.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <Sel value={r.spare_id} onChange={(e) => set(i, 'spare_id', e.target.value)}><option value="">Choose part…</option>{(spares.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Sel>
           <input type="number" min="1" step="any" value={r.qty} onChange={(e) => set(i, 'qty', e.target.value)} />
           <button type="button" onClick={() => setRows(rows.filter((_, x) => x !== i))}>✕</button>
         </div>))}
