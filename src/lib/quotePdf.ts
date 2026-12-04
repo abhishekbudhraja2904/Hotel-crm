@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from 'pdf-lib'
 
 // The OFORT quotation (Proforma Invoice), drawn as a real A4 PDF. Nothing here is saved anywhere: prices live only in the file that is made.
-export type QItem = { id: string; on: boolean; name: string; lines: string[]; hsn: string; note: string; img: string; qty: string; list: string; special: string; free: boolean }
+export type QItem = { id: string; on: boolean; name: string; lines: string[]; hsn: string; note: string; qty: string; list: string; special: string; free: boolean }
 export type QRow = { id: string; on: boolean; label: string; lines: string[]; value: string }
 export type QData = {
   piNo: string; date: string; property: string; city: string
@@ -11,7 +11,7 @@ export type QData = {
   notes: string[]; remarks: string[]; gstRate: string
 }
 
-export const IMG_FILES: Record<string, string> = { letterhead: 'letterhead.png', lock: 'lock.png', encoder: 'encoder.png', card: 'card.png', saver: 'saver.png', stamp: 'stamp.png' }
+export const IMG_FILES: Record<string, string> = { letterhead: 'letterhead.png', stamp: 'stamp.png' }
 
 export const DECLARATION = [
   'Goods once sold are neither returnable nor exchangeable under any circumstances.',
@@ -44,8 +44,8 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   for (const k of Object.keys(imgBytes)) imgs[k] = await pdf.embedPng(imgBytes[k])
 
   const W = 595.28, H = 841.89, M = 28, CW = W - 2 * M, BOT = 52
-  // table columns: S.No | Description | Image | Qty | List | Special | Amount
-  const cw = [26, 226, 76, 34, 56, 61, 60]
+  // table columns: S.No | Description | (no picture column) | Qty | List | Special | Amount
+  const cw = [26, 302, 0, 34, 56, 61, 60]
   const cx: number[] = []; cw.reduce((x, w, i) => { cx[i] = M + x; return x + w }, 0)
   let page!: PDFPage, y = 0
   const pages: PDFPage[] = []
@@ -71,8 +71,9 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   function tableHead() {
     const h = 22
     box(M, y - h, CW, h, GREY)
-    const heads = ['S. No.', 'DESCRIPTION', 'Image', 'Qty (No)', 'List Price (INR)', 'Special Promotion Price (INR)', 'Amount Before GST (INR)']
+    const heads = ['S. No.', 'DESCRIPTION', '', 'Qty (No)', 'List Price (INR)', 'Special Promotion Price (INR)', 'Amount Before GST (INR)']
     heads.forEach((t, i) => {
+      if (i === 2) return
       if (i > 0) page.drawLine({ start: { x: cx[i], y }, end: { x: cx[i], y: y - h }, thickness: 0.6, color: LINE })
       const lines = i === 1 || i === 2 ? [t] : wrap(t, B, 6.5, cw[i] - 4)
       lines.slice(0, 3).forEach((l, k) => {
@@ -121,17 +122,15 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     const nameL = wrap(it.name, B, 8.5, dw), body = it.lines.flatMap((l) => wrap(l, F, 7.5, dw))
     const hsn = it.hsn ? [`HSN Code: ${it.hsn}`] : []
     const textH = 6 + nameL.length * 10.5 + (body.length + hsn.length) * 9.4 + 6
-    const im = it.img ? imgs[it.img] : undefined, iw = cw[2] - 12, ih = im ? Math.min((im.height / im.width) * iw, 80) : 0, iw2 = im ? (ih / im.height) * im.width : 0
-    const h = Math.max(textH, im ? ih + 12 : 0, 40)
+    const h = Math.max(textH, 40)
     need(h)
     const top = y
     box(M, y - h, CW, h)
-    for (let i = 1; i < 7; i++) page.drawLine({ start: { x: cx[i], y: top }, end: { x: cx[i], y: top - h }, thickness: 0.6, color: LINE })
+    for (let i = 1; i < 7; i++) if (i !== 2) page.drawLine({ start: { x: cx[i], y: top }, end: { x: cx[i], y: top - h }, thickness: 0.6, color: LINE })
     text(roman(idx), cx[0] + 7, top - 14, 8.5, B)
     let ty = top - 14
     nameL.forEach((l) => { text(l, cx[1] + 5, ty, 8.5, B); ty -= 10.5 })
     ;[...body, ...hsn].forEach((l) => { text(l, cx[1] + 5, ty + 1, 7.5); ty -= 9.4 })
-    if (im) page.drawImage(im, { x: cx[2] + (cw[2] - iw2) / 2, y: top - 6 - ih, width: iw2, height: ih })
     right(String(num(it.qty) || ''), cx[3] + cw[3] - 4, top - 14, 8.5)
     right(it.list ? inr(num(it.list)) : '', cx[4] + cw[4] - 4, top - 14, 8.5)
     right(it.special ? inr(num(it.special)) : '', cx[5] + cw[5] - 4, top - 14, 8.5, B)
@@ -150,7 +149,7 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     need(30); y -= 8
     text(letter, M + 6, y - 10, 9, B); text(title, M + 28, y - 10, 9, B); y -= 16
     act.forEach((r, i) => {
-      const dw = cw[0] + cw[1] + cw[2] - 40, lab = wrap(r.label, B, 8.5, dw), body = r.lines.flatMap((l) => wrap(l, F, 7.5, dw))
+      const dw = cw[0] + cw[1] - 40, lab = wrap(r.label, B, 8.5, dw), body = r.lines.flatMap((l) => wrap(l, F, 7.5, dw))
       const val = wrap(r.value, B, 8, cw[3] + cw[4] + cw[5] + cw[6] - 8)
       const h = Math.max(8 + lab.length * 10.5 + body.length * 9.4 + 4, 8 + val.length * 10 + 4, 22)
       need(h)

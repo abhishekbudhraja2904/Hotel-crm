@@ -140,13 +140,12 @@ export default function QuoteMaker({ me }: { me: any }) {
             <label>Description lines (one per line)<textarea rows={6} value={i.lines.join('\n')} onChange={(e) => upItem(i.id, { lines: e.target.value.split('\n') })} /></label>
             <label>HSN code<input value={i.hsn} onChange={(e) => upItem(i.id, { hsn: e.target.value })} /></label>
             <label>Small note under the price<input value={i.note} onChange={(e) => upItem(i.id, { note: e.target.value })} /></label>
-            <label>Picture<select value={i.img} onChange={(e) => upItem(i.id, { img: e.target.value })}><option value="">No picture</option><option value="lock">Hotel lock</option><option value="encoder">Encoder</option><option value="card">Key card</option><option value="saver">Energy saver</option></select></label>
             {!defaultItems().some((x) => x.id === i.id) && <button type="button" className="link" onClick={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== i.id) }))}>Remove this item</button>}
           </>}
         </>}
         <span style={{ display: 'none' }}>{n}</span>
       </div>)}
-      <button type="button" className="link" onClick={() => { const id = 'x' + Date.now(); setD((x) => ({ ...x, items: [...x.items, { id, on: true, name: '', lines: [], hsn: '', note: '', img: '', qty: '', list: '', special: '', free: false }] })); setOpen(id) }}>+ Add another item</button>
+      <button type="button" className="link" onClick={() => { const id = 'x' + Date.now(); setD((x) => ({ ...x, items: [...x.items, { id, on: true, name: '', lines: [], hsn: '', note: '', qty: '', list: '', special: '', free: false }] })); setOpen(id) }}>+ Add another item</button>
 
       {rows('install', 'Installation / commissioning')}
       {rows('freight', 'Freight')}
