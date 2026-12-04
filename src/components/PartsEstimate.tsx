@@ -91,7 +91,7 @@ function Estimate({ parts }: { parts: Part[] }) {
         <input inputMode="numeric" aria-label={`Quantity of ${p.name}`} style={{ width: 52, textAlign: 'center', padding: '8px 2px' }} value={n || ''} placeholder="0" onChange={(e) => set(p.id, parseInt(e.target.value.replace(/\D/g, '')) || 0)} />
         <button type="button" className="primary" style={stepBtn} aria-label={`More ${p.name}`} onClick={() => set(p.id, n + 1)}>+</button>
       </div>
-      {n > 0 && unset && <label>Price of one (₹)<input inputMode="decimal" value={typed[p.id] ?? ''} onChange={(e) => setTyped((x) => ({ ...x, [p.id]: e.target.value }))} placeholder="Type the price" /></label>}
+      {n > 0 && <label>Price of one (₹){!unset && <span className="muted"> · from list, you can change it</span>}<input inputMode="decimal" value={typed[p.id] ?? (p.price == null ? '' : String(p.price))} onChange={(e) => setTyped((x) => ({ ...x, [p.id]: e.target.value }))} placeholder="Type the price" /></label>}
       {n > 0 && <div className="muted">{n} × ₹{inr(price(p))} = <b>₹{inr(price(p) * n)}</b></div>}
     </div> })}
     {!shown.length && <p className="empty">No part with that name.</p>}
