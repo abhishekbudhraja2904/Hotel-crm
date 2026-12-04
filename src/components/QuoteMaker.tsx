@@ -146,7 +146,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {field('Hotel / property name', 'property', 'e.g. Hotel Siddhivinayak')}
         {field('City', 'city', 'e.g. Jhansi')}
         {field('Address (optional)', 'address', 'Shown under the customer name')}
-        {field('Contact number', 'contact', '98xxx xxxxx', 'tel')}
+        {field("Customer's phone number", 'contact', '98xxx xxxxx', 'tel')}
         {more && <>{field('Email', 'email')}{field('Customer GSTN (optional)', 'gstn')}</>}
         {!more && <button type="button" className="link" onClick={() => setMore(true)}>+ Email / GSTN</button>}
       </div>
@@ -155,7 +155,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {field('P.I. number', 'piNo', 'PI/M9203')}
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {field('Inquiry attended by', 'attendedBy')}
-        {field('Their phone number', 'attendedPhone', '', 'tel')}
+        {field('My phone number', 'attendedPhone', '', 'tel')}
       </div>
 
       <div className="row" style={{ marginTop: 14 }}><h4 style={{ margin: 0 }}>Products</h4><button type="button" className="link" onClick={() => setShowList(!showList)}>{showList ? 'Hide list price' : '+ List price'}</button></div>
