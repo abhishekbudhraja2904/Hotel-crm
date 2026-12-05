@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFIm
 
 // The OFORT quotation (Proforma Invoice), drawn as a real A4 PDF. Nothing here is saved anywhere: prices live only in the file that is made.
 export type QItem = { id: string; on: boolean; name: string; lines: string[]; hsn: string; note: string; qty: string; list: string; special: string; free: boolean }
-export type QRow = { id: string; on: boolean; label: string; lines: string[]; value: string }
+export type QRow = { id: string; on: boolean; label: string; lines: string[]; value: string; amount?: string }
 export type QData = {
   piNo: string; date: string; property: string; city: string
   custName: string; address: string; gstn: string; contact: string; email: string
@@ -29,8 +29,10 @@ export const inr = (n: number) => n.toLocaleString('en-IN', { maximumFractionDig
 export const lineAmount = (it: QItem) => (it.free ? 0 : num(it.special) * num(it.qty))
 export function totals(d: QData) {
   const a = d.items.filter((i) => i.on).reduce((s, i) => s + lineAmount(i), 0)
-  const rate = num(d.gstRate), gst = Math.round(a * rate) / 100
-  return { a, rate, gst, grand: a + gst }
+  const sum = (rows: QRow[]) => rows.filter((r) => r.on).reduce((s, r) => s + num(r.amount ?? ''), 0)
+  const b = sum(d.install), c = sum(d.freight), taxable = a + b + c
+  const rate = num(d.gstRate), gst = Math.round(taxable * rate) / 100
+  return { a, b, c, taxable, rate, gst, grand: taxable + gst }
 }
 const roman = (n: number) => ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx'][n] ?? String(n + 1)
 // The standard PDF fonts only know Latin-1: swap anything else for a plain look-alike.
@@ -146,7 +148,7 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     text(letter, M + 6, y - 10, 9, B); text(title, M + 28, y - 10, 9, B); y -= 16
     act.forEach((r, i) => {
       const dw = cw[0] + cw[1] - 40, lab = wrap(r.label, B, 8.5, dw), body = r.lines.flatMap((l) => wrap(l, F, 7.5, dw))
-      const val = wrap(r.value, B, 8, cw[3] + cw[4] + cw[5] + cw[6] - 8)
+      const val = wrap(num(r.amount ?? '') > 0 ? `Rs. ${inr(num(r.amount ?? ''))}` : r.value, B, 8, cw[3] + cw[4] + cw[5] + cw[6] - 8)
       const h = Math.max(8 + lab.length * 10.5 + body.length * 9.4 + 4, 8 + val.length * 10 + 4, 22)
       need(h)
       box(M, y - h, CW, h)
@@ -172,7 +174,7 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   need(86); y -= 8
   const tx = M + CW * 0.52, tww = CW - (tx - M)
   const row = (label: string, val: string, bold = false, fill?: any) => { box(tx, y - 18, tww, 18, fill); text(label, tx + 6, y - 12, bold ? 9.5 : 8.5, B); right(val, tx + tww - 6, y - 12, bold ? 10 : 9, bold ? B : F); y -= 18 }
-  row('Total Taxable Value (INR)  A to C', inr(t.a))
+  row('Total Taxable Value (INR)  A to C', inr(t.taxable))
   row(`GST Amount @ ${t.rate}%  (extra)`, inr(t.gst))
   row('Grand TOTAL (INR)', inr(t.grand), true, GREY)
   const rem = d.remarks.map((n) => n.trim()).filter(Boolean)

@@ -142,7 +142,8 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   const rows = (k: 'install' | 'freight', title: string) => <div className="card"><b>{title}</b>
     {d[k].map((r) => <div key={r.id} style={{ display: 'grid', gap: 6 }}>
       <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 14, color: 'inherit' }}><input type="checkbox" style={{ width: 18, height: 18, padding: 0 }} checked={r.on} onChange={(e) => upRow(k, r.id, { on: e.target.checked })} />{r.label}</label>
-      {r.on && <label>What to show against it<input value={r.value} onChange={(e) => upRow(k, r.id, { value: e.target.value })} /></label>}
+      {r.on && <label>Amount (₹), added to the total<input inputMode="decimal" value={r.amount ?? ''} onChange={(e) => upRow(k, r.id, { amount: e.target.value })} placeholder="Leave empty if not charged" /></label>}
+      {r.on && !num(r.amount ?? '') && <label>Or what to show instead (e.g. FOC)<input value={r.value} onChange={(e) => upRow(k, r.id, { value: e.target.value })} /></label>}
     </div>)}</div>
 
   return (
@@ -198,7 +199,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
 
       <div className="card" style={{ position: 'sticky', bottom: 8, zIndex: 3, gap: 6 }}>
         <div className="row"><span>Grand total</span><b>{inr(t.grand)}</b></div>
-        <div className="muted" style={{ marginTop: -4 }}>Total A {inr(t.a)} + GST {t.rate}% {inr(t.gst)}</div>
+        <div className="muted" style={{ marginTop: -4 }}>Products {inr(t.a)}{t.b > 0 ? ` + Installation ${inr(t.b)}` : ''}{t.c > 0 ? ` + Freight ${inr(t.c)}` : ''} + GST {t.rate}% {inr(t.gst)}</div>
         {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
         <button className="primary" disabled={busy} onClick={download}>{busy ? 'Making the PDF…' : 'Download PDF'}</button>
         {canShare && <button disabled={busy} onClick={share}>Share (WhatsApp etc.)</button>}

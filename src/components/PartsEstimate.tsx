@@ -61,7 +61,8 @@ function Estimate({ parts }: { parts: Part[] }) {
     const name = `Spare-parts-estimate${who.trim() ? '_' + who.trim().replace(/[^\w-]+/g, '_') : ''}.pdf`
     return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), name }
   }
-  const missing = () => (!who.trim() ? 'Please enter the customer name.' : !phone.trim() ? 'Please enter the customer phone number.' : !city.trim() ? 'Please enter the city.' : '')
+  const noPrice = lines.filter((l) => !(price(l.p) > 0))
+  const missing = () => noPrice.length ? `Type the price for ${noPrice.map((l) => l.p.name).join(', ')}. It is not in the total yet.` : (!who.trim() ? 'Please enter the customer name.' : !phone.trim() ? 'Please enter the customer phone number.' : !city.trim() ? 'Please enter the city.' : '')
   async function download() {
     const m = missing(); if (m) return setMsg(m)
     setBusy(true); setMsg('')
@@ -106,6 +107,7 @@ function Estimate({ parts }: { parts: Part[] }) {
       <div className="row"><span className="muted">Parts{lines.length ? ` (${lines.length})` : ''}{extraAmt > 0 ? ' + other' : ''}</span><span>₹{inr(sub)}</span></div>
       <div className="row"><span className="muted">GST {rate}%</span><span>₹{inr(gst)}</span></div>
       <div className="row"><b>Estimated total (with GST)</b><b style={{ fontSize: 20 }}>₹{inr(total)}</b></div>
+      {noPrice.length > 0 && <p className="msg" style={{ margin: 0 }}>Type the price for {noPrice.map((l) => l.p.name).join(', ')}. It is not in the total yet.</p>}
       {msg && <p className="msg" style={{ margin: 0 }}>{msg}</p>}
       <div className="bar"><button className="primary" disabled={busy || (!lines.length && !extraAmt)} onClick={download}>{busy ? 'Making PDF…' : 'Download PDF'}</button><button disabled={busy || (!lines.length && !extraAmt)} onClick={share}>Share</button><button onClick={clear} disabled={!lines.length && !extraAmt && !who}>Clear</button></div>
     </div>
