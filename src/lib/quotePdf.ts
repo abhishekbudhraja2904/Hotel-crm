@@ -47,7 +47,9 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
 
   const W = 595.28, H = 841.89, M = 28, CW = W - 2 * M, BOT = 52
   // table columns: S.No | Description | (no picture column) | Qty | List | Special | Amount
-  const cw = [26, 302, 0, 34, 56, 61, 60]
+  // one price column ('price per piece') unless some product was given a list price too
+  const single = !d.items.some((i) => i.on && num(i.list) > 0)
+  const cw = single ? [26, 358, 0, 34, 0, 61, 60] : [26, 302, 0, 34, 56, 61, 60]
   const cx: number[] = []; cw.reduce((x, w, i) => { cx[i] = M + x; return x + w }, 0)
   let page!: PDFPage, y = 0
   const pages: PDFPage[] = []
@@ -73,9 +75,9 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   function tableHead() {
     const h = 22
     box(M, y - h, CW, h, GREY)
-    const heads = ['S. No.', 'DESCRIPTION', '', 'Qty (No)', 'List Price (INR)', 'Special Promotion Price (INR)', 'Amount Before GST (INR)']
+    const heads = ['S. No.', 'DESCRIPTION', '', 'Qty (No)', 'List Price (INR)', single ? 'Price per piece (INR)' : 'Special Promotion Price (INR)', 'Amount Before GST (INR)']
     heads.forEach((t, i) => {
-      if (i === 2) return
+      if (i === 2 || (i === 4 && single)) return
       if (i > 0) page.drawLine({ start: { x: cx[i], y }, end: { x: cx[i], y: y - h }, thickness: 0.6, color: LINE })
       const lines = i === 1 || i === 2 ? [t] : wrap(t, B, 6.5, cw[i] - 4)
       lines.slice(0, 3).forEach((l, k) => {
@@ -117,23 +119,23 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   const on = d.items.filter((i) => i.on)
   on.forEach((it, idx) => {
     const dw = cw[1] - 10
-    const nameL = wrap(it.name, B, 8.5, dw), body = it.lines.flatMap((l) => wrap(l, F, 7.5, dw))
+    const nameL = wrap(it.name, B, 8.5, dw), body = [...it.lines, ...(single && it.note ? [it.note] : [])].flatMap((l) => wrap(l, F, 7.5, dw))
     const hsn = it.hsn ? [`HSN Code: ${it.hsn}`] : []
     const textH = 6 + nameL.length * 10.5 + (body.length + hsn.length) * 9.4 + 6
     const h = Math.max(textH, 40)
     need(h)
     const top = y
     box(M, y - h, CW, h)
-    for (let i = 1; i < 7; i++) if (i !== 2) page.drawLine({ start: { x: cx[i], y: top }, end: { x: cx[i], y: top - h }, thickness: 0.6, color: LINE })
+    for (let i = 1; i < 7; i++) if (i !== 2 && !(i === 4 && single)) page.drawLine({ start: { x: cx[i], y: top }, end: { x: cx[i], y: top - h }, thickness: 0.6, color: LINE })
     text(roman(idx), cx[0] + 7, top - 14, 8.5, B)
     let ty = top - 14
     nameL.forEach((l) => { text(l, cx[1] + 5, ty, 8.5, B); ty -= 10.5 })
     ;[...body, ...hsn].forEach((l) => { text(l, cx[1] + 5, ty + 1, 7.5); ty -= 9.4 })
     right(String(num(it.qty) || ''), cx[3] + cw[3] - 4, top - 14, 8.5)
-    right(it.list ? inr(num(it.list)) : '', cx[4] + cw[4] - 4, top - 14, 8.5)
+    if (!single) right(it.list ? inr(num(it.list)) : '', cx[4] + cw[4] - 4, top - 14, 8.5)
     right(it.special ? inr(num(it.special)) : '', cx[5] + cw[5] - 4, top - 14, 8.5, B)
     right(it.free ? 'FREE' : inr(lineAmount(it)), cx[6] + cw[6] - 4, top - 14, 8.5, B)
-    if (it.note) wrap(it.note, F, 6.5, cw[4] - 6).forEach((l, k) => text(l, cx[4] + 3, top - 30 - k * 8, 6.5))
+    if (it.note && !single) wrap(it.note, F, 6.5, cw[4] - 6).forEach((l, k) => text(l, cx[4] + 3, top - 30 - k * 8, 6.5))
     y -= h
   })
   const t = totals(d)
