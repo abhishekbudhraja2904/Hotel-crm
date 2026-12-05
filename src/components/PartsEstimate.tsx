@@ -65,7 +65,7 @@ function Estimate({ parts }: { parts: Part[] }) {
   async function download() {
     const m = missing(); if (m) return setMsg(m)
     setBusy(true); setMsg('')
-    try { const f = await build(); const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg(`Downloaded ${f.name}. Look in your Downloads folder.`) } catch (x: any) { setMsg('Could not make the PDF: ' + (x?.message ?? x)) }
+    try { const f = await build(); const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setTyped({}); setMsg(`Downloaded ${f.name}. Look in your Downloads folder. Prices are back to the list prices.`) } catch (x: any) { setMsg('Could not make the PDF: ' + (x?.message ?? x)) }
     setBusy(false)
   }
   async function share() {
@@ -73,8 +73,8 @@ function Estimate({ parts }: { parts: Part[] }) {
     setMsg('')
     try {
       const f = await build(), file = new File([f.blob], f.name, { type: 'application/pdf' })
-      if ((navigator as any).canShare?.({ files: [file] })) { await (navigator as any).share({ files: [file], title: f.name }); return }
-      if ((navigator as any).share) { await (navigator as any).share({ text: text() }); return }
+      if ((navigator as any).canShare?.({ files: [file] })) { await (navigator as any).share({ files: [file], title: f.name }); setTyped({}); return }
+      if ((navigator as any).share) { await (navigator as any).share({ text: text() }); setTyped({}); return }
     } catch (x: any) { if (x?.name === 'AbortError') return }
     try { await navigator.clipboard.writeText(text()); setMsg('Copied. Paste it in WhatsApp.') } catch { setMsg('Could not share from here. Use Download PDF.') }
   }
