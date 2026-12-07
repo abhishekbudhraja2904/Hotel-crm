@@ -43,3 +43,22 @@ export default function JobUpdate({ me, inst, ticket, box, title, onClose, onDon
     </>}
     {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save update'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
 }
+
+// A technician adds a conveyance (travel) claim straight from one of their own jobs, even after it is completed.
+export function JobConveyance({ inst, ticket, box, title, onClose, onDone }: { inst?: string; ticket?: string; box?: string; title: string; onClose: () => void; onDone: () => void }) {
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [mode, setMode] = useState('Bike / scooter'), [amt, setAmt] = useState(''), [day, setDay] = useState(isoDate()), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setErr('')
+    if (!from.trim() || !to.trim() || !(Number(amt) > 0)) return setErr('Type where you travelled from and to, and the amount.')
+    setBusy(true)
+    const { error } = await supabase.rpc('add_job_conveyance', { p_inst: inst ?? null, p_ticket: ticket ?? null, p_box: box ?? null, p_label: title, p_date: day || isoDate(), p_from: from, p_to: to, p_mode: mode, p_amount: Number(amt) })
+    setBusy(false); if (error) return setErr(error.message); onDone(); onClose()
+  }
+  return <div className="modal"><form className="card" onSubmit={save}><h3 style={{ margin: 0 }}>Add conveyance</h3><div className="muted">{title}</div>
+    <label>Date of travel<DateField value={day} onChange={setDay} ariaLabel="Date of travel" /></label>
+    <label>Travelled from<input required value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Example: Office, Kalkaji" /></label>
+    <label>Travelled to<input required value={to} onChange={(e) => setTo(e.target.value)} placeholder="Example: Hotel Siddhivinayak, Jhansi" /></label>
+    <label>How did you travel?<Sel value={mode} onChange={(e) => setMode(e.target.value)}>{['Bike / scooter', 'Car', 'Auto / cab', 'Bus / metro / train', 'Other'].map((m) => <option key={m}>{m}</option>)}</Sel></label>
+    <label>Amount (₹)<input required inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} /></label>
+    {err && <p className="msg">{err}</p>}<button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Send claim'}</button><button type="button" className="link" onClick={onClose}>Cancel</button></form></div>
+}

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate as fmt, isoDate } from '../lib/dates'
 import DateField from './DateField'
-import JobUpdate, { UpdateList } from './JobUpdate'
+import JobUpdate, { UpdateList, JobConveyance } from './JobUpdate'
 import Repairs from './Repairs'
 import AckBar from './AckBar'
 import EditJob from './EditJob'
@@ -19,7 +19,7 @@ const today = () => isoDate()
 const inWarranty = (u?: string | null) => !!u && u >= today()
 export default function AfterSales({ me, start = '' }: { me: any; start?: string }) {
   const qc = useQueryClient(), [tab, setTab] = useState<'inst' | 'tix' | 'rep' | 'mine' | 'find'>(start.startsWith('tix') ? 'tix' : start === 'rep' ? 'rep' : 'inst'), [msg, setMsg] = useState('')
-  const [editJob, setEditJob] = useState<any>(null), [notesT, setNotesT] = useState<any>(null), [boxFor, setBoxFor] = useState<any>(null), [upd, setUpd] = useState<any>(null), [form, setForm] = useState<'' | 'inst' | 'tix'>(''), [serialFor, setSerialFor] = useState<any>(null), [openId, setOpenId] = useState('')
+  const [editJob, setEditJob] = useState<any>(null), [notesT, setNotesT] = useState<any>(null), [boxFor, setBoxFor] = useState<any>(null), [upd, setUpd] = useState<any>(null), [conv, setConv] = useState<any>(null), [form, setForm] = useState<'' | 'inst' | 'tix'>(''), [serialFor, setSerialFor] = useState<any>(null), [openId, setOpenId] = useState('')
   const canWrite = me.role === 'admin' || me.role === 'service' || me.role === 'sales' // may record installations and add serial numbers
   const desk = useDesk(), isDesk = !!desk.data?.me, [kindF, setKindF] = useState<'' | 'Software' | 'Technical' | 'mine'>((start === 'tix:Software' ? 'Software' : start === 'tix:Technical' ? 'Technical' : '') as any)
   const canTix = me.role === 'admin' || me.role === 'service' || isDesk // may change a ticket's status
@@ -48,6 +48,7 @@ export default function AfterSales({ me, start = '' }: { me: any; start?: string
           <AckBar kind="installation" id={i.id} />
           {(me.role === 'admin' || me.role === 'sales' || me.role === 'service_admin' || me.role === 'service') && <div className="bar" onClick={(e) => e.stopPropagation()}><button className="link" onClick={() => setEditJob({ kind: 'installation', row: i })}>✎ Edit</button></div>}
           {i.status !== 'Completed' && (me.role === 'admin' || (me.role === 'service' && i.technician_id === me.id)) && <button className="primary" onClick={(e) => { e.stopPropagation(); setUpd({ inst: i.id, title: `${i.site_name}${i.what ? ' · ' + i.what : ''}` }) }}>Update work (partly / fully done)</button>}
+          {me.role === 'service' && i.technician_id === me.id && <button onClick={(e) => { e.stopPropagation(); setConv({ inst: i.id, title: `${i.site_name}${i.what ? ' · ' + i.what : ''}` }) }}>+ Add conveyance</button>}
           {i.status !== 'Completed' && <div className="bar" onClick={(e) => e.stopPropagation()}><HandOverButton me={me} kind="installation" id={i.id} currentId={i.technician_id} title={`${i.site_name}${i.what ? ' · ' + i.what : ''}`} /></div>}
           {openId === i.id && <div style={{ display: 'grid', gap: 6 }} onClick={(e) => e.stopPropagation()}>
             {i.notes && <div className="muted">{i.notes}</div>}
@@ -75,6 +76,7 @@ export default function AfterSales({ me, start = '' }: { me: any; start?: string
           {appTix.data?.[t.id] && <CustomerTicketBar info={appTix.data[t.id]} seq={t.seq} />}
           <UpdateList list={t.job_updates} />
           {t.status !== 'Fixed' && (me.role === 'admin' || (me.role === 'service' && t.assigned_to === me.id) || (isDesk && t.assigned_to === me.id)) && <button className="primary" onClick={() => setUpd({ ticket: t.id, title: `S-${String(t.seq).padStart(3, '0')} · ${t.title}` })}>Update work (partly / fully done)</button>}
+          {me.role === 'service' && t.assigned_to === me.id && <button onClick={() => setConv({ ticket: t.id, title: `S-${String(t.seq).padStart(3, '0')} · ${t.title}` })}>+ Add conveyance</button>}
           {t.status !== 'Fixed' && <div className="bar"><HandOverButton me={me} kind="ticket" id={t.id} currentId={t.assigned_to} title={`S-${String(t.seq).padStart(3, '0')} · ${t.title}`} />{(canTix || me.role === 'service_admin') && <button onClick={() => setBoxFor(t)}>📦 Send for repair (open repair box)</button>}</div>}
           {canTix ? <div className="bar">{['Open', 'In progress', 'Fixed'].map((s) => <button key={s} className={t.status === s ? 'primary' : ''} onClick={() => t.status !== s && setStatus(t, s)}>{s}</button>)}</div> : <span className="pill" style={{ justifySelf: 'start' }}>{t.status}</span>}
         </div> })}</>}
@@ -88,6 +90,7 @@ export default function AfterSales({ me, start = '' }: { me: any; start?: string
       {editJob && <EditJob kind={editJob.kind} row={editJob.row} onClose={() => setEditJob(null)} />}
       {notesT && <Notes kind="ticket" id={notesT.id} title={`S-${String(notesT.seq).padStart(3, '0')} · ${notesT.title}`} me={me} canAdd={me.role === 'admin' || me.role === 'sales' || me.role === 'service_admin' || isDesk} onClose={() => setNotesT(null)} />}
       {form === 'inst' && <InstForm me={me} onClose={() => setForm('')} onDone={() => refresh()} />}
+      {conv && <JobConveyance inst={conv.inst} ticket={conv.ticket} title={conv.title} onClose={() => setConv(null)} onDone={refresh} />}
       {upd && <JobUpdate me={me} inst={upd.inst} ticket={upd.ticket} title={upd.title} onClose={() => setUpd(null)} onDone={refresh} />}
       {boxFor && <BoxFromTicket t={boxFor} onClose={() => setBoxFor(null)} onDone={refresh} />}
       {form === 'tix' && <TicketForm me={me} sites={inst.data ?? []} onClose={() => setForm('')} onDone={refresh} />}

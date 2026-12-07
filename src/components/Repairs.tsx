@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate, isoDate } from '../lib/dates'
 import DateField from './DateField'
-import JobUpdate, { UpdateList } from './JobUpdate'
+import JobUpdate, { UpdateList, JobConveyance } from './JobUpdate'
 import { CustomerPick, useEmps } from './Pickers'
 import { HandOverButton } from './Reassign'
 import AckBar from './AckBar'
@@ -15,7 +15,7 @@ const one = (x: any) => (Array.isArray(x) ? x[0] : x)
 const pillOf = (s: string) => (s === 'Done' ? 'Done' : s === 'In progress' ? 'In progress' : 'To do')
 // Repair boxes: a box arrives, is given to a service employee, who lists each piece, what was wrong, what was repaired and the spare parts used.
 export default function Repairs({ me }: { me: any }) {
-  const qc = useQueryClient(), [form, setForm] = useState(false), [editBox, setEditBox] = useState<any>(null), [pieces, setPieces] = useState<any>(null), [upd, setUpd] = useState<any>(null), [openId, setOpenId] = useState('')
+  const qc = useQueryClient(), [form, setForm] = useState(false), [editBox, setEditBox] = useState<any>(null), [pieces, setPieces] = useState<any>(null), [upd, setUpd] = useState<any>(null), [conv, setConv] = useState<any>(null), [openId, setOpenId] = useState('')
   const refresh = () => { qc.invalidateQueries({ queryKey: ['aftersales'] }); qc.invalidateQueries({ queryKey: ['spares'] }); qc.invalidateQueries({ queryKey: ['service-team'] }) }
   const boxes = useQuery({ queryKey: ['aftersales', 'repairs'], queryFn: async () => { const { data, error } = await supabase.from('repair_boxes').select('id,box_no,ticket:service_tickets!ticket_id(seq,title),customer_name,city,courier,notes,received_on,status,created_at,assigned_to,assigned:employees!assigned_to(employee_name),giver:employees!created_by(employee_name),repair_items(id,product,fault,repaired,status,work_date,repair_item_spares(spare_id,qty,spare_parts(name))),job_updates(id,done,note,proof_path,created_at,update_date)').order('created_at', { ascending: false }).limit(200); if (error) throw error; return data as any[] } })
   const mayWork = (b: any) => me.role === 'admin' || (me.role === 'service' && b.assigned_to === me.id)
@@ -41,6 +41,7 @@ export default function Repairs({ me }: { me: any }) {
         {!done && mayWork(b) && its.length > 0 && <div className="bar" onClick={(e) => e.stopPropagation()}>
           <button className="primary" onClick={() => setPieces(b)}>Pieces in the box</button>
           <button className="primary" onClick={() => setUpd({ box: b.id, title: `Repair box no. ${b.box_no} · ${b.customer_name}` })}>Update work (partly / fully done)</button></div>}
+        {me.role === 'service' && b.assigned_to === me.id && <div className="bar" onClick={(e) => e.stopPropagation()}><button onClick={() => setConv({ box: b.id, title: `Repair box no. ${b.box_no} · ${b.customer_name}` })}>+ Add conveyance</button></div>}
         {(me.role === 'admin' || me.role === 'service' || me.role === 'service_admin') && <div className="bar" onClick={(e) => e.stopPropagation()}><button className="link" onClick={() => setEditBox(b)}>✎ Edit</button></div>}
         {!done && <div className="bar" onClick={(e) => e.stopPropagation()}><HandOverButton me={me} kind="repair" id={b.id} currentId={b.assigned_to} title={`Repair box no. ${b.box_no} · ${b.customer_name}`} /></div>}
         {open && <div style={{ display: 'grid', gap: 6 }} onClick={(e) => e.stopPropagation()}>
@@ -52,6 +53,7 @@ export default function Repairs({ me }: { me: any }) {
     {editBox && <EditJob kind="repair" row={editBox} onClose={() => setEditBox(null)} />}
     {form && <BoxForm me={me} onClose={() => setForm(false)} onDone={refresh} />}
     {pieces && <Pieces box={boxes.data?.find((x) => x.id === pieces.id) ?? pieces} onClose={() => setPieces(null)} onChanged={refresh} />}
+    {conv && <JobConveyance box={conv.box} title={conv.title} onClose={() => setConv(null)} onDone={refresh} />}
     {upd && <JobUpdate me={me} box={upd.box} title={upd.title} onClose={() => setUpd(null)} onDone={refresh} />}
   </>
 }
