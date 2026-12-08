@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 export default function Team() {
   const [del, setDel] = useState<any>(null), [pw, setPw] = useState(''), [dbusy, setDbusy] = useState(false), [derr, setDerr] = useState('')
+  const [rs, setRs] = useState<any>(null), [rnew, setRnew] = useState(''), [rown, setRown] = useState(''), [rbusy, setRbusy] = useState(false), [rerr, setRerr] = useState('')
   const qc = useQueryClient(), [f, setF] = useState({ name: '', email: '', password: '', role: 'sales' }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
   const { data = [] } = useQuery({ queryKey: ['employees'], queryFn: async () => (await supabase.from('employees').select('*').order('created_at')).data ?? [] })
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
@@ -30,6 +31,13 @@ export default function Team() {
     const { error } = await supabase.from('employees').update({ phone: v.trim() || null }).eq('id', r.id)
     if (error) setMsg(error.message); else { setMsg(''); qc.invalidateQueries({ queryKey: ['employees'] }) }
   }
+  async function resetPw(e: React.FormEvent) {
+    e.preventDefault(); setRbusy(true); setRerr('')
+    const { data: res, error } = await supabase.functions.invoke('reset-employee-password', { body: { employee_id: rs.id, new_password: rnew, password: rown } })
+    setRbusy(false)
+    if (error || res?.error) { let m = res?.error || error!.message; try { const b = await (error as any)?.context?.json?.(); if (b?.error) m = b.error } catch { /* ignore */ } return setRerr(m) }
+    setRs(null); setRnew(''); setRown(''); setMsg(res.message)
+  }
   async function remove(e: React.FormEvent) {
     e.preventDefault(); setDbusy(true); setDerr('')
     const { data: res, error } = await supabase.functions.invoke('delete-employee', { body: { employee_id: del.id, password: pw } })
@@ -40,7 +48,12 @@ export default function Team() {
   return (
     <section>
       {data.map((r: any) => <div className="card" key={r.id}><div className="row"><b>{r.employee_name}</b><span className="pill">{r.role}</span></div>
-        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar"><button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
+        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar"><button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" onClick={() => { setRs(r); setRnew(''); setRown(''); setRerr('') }}>Reset password</button><button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
+      {rs && <div className="modal"><form className="card" onSubmit={resetPw}><h3 style={{ margin: 0 }}>New password for {rs.employee_name}</h3>
+        <p className="muted" style={{ margin: 0 }}>Type the new password and tell {rs.employee_name} what it is. They can sign in with it straight away.</p>
+        <label>New password (at least 8 characters)<input required minLength={8} type="text" autoComplete="off" value={rnew} onChange={(e) => setRnew(e.target.value)} /></label>
+        <label>To confirm, type YOUR OWN password<input required type="password" autoComplete="current-password" value={rown} onChange={(e) => setRown(e.target.value)} /></label>
+        {rerr && <p className="msg">{rerr}</p>}<button className="primary" disabled={rbusy}>{rbusy ? 'Saving…' : 'Set new password'}</button><button type="button" className="link" onClick={() => setRs(null)}>Cancel</button></form></div>}
       {del && <div className="modal"><form className="card" onSubmit={remove}><h3 style={{ margin: 0 }}>Delete {del.employee_name}?</h3>
         <p className="muted" style={{ margin: 0 }}>Their login is removed and they can never sign in again. If they have work history, they are deactivated instead and their records are kept. To confirm, type YOUR OWN password.</p>
         <label>Your password<input type="password" required autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></label>
