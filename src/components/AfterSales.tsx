@@ -17,6 +17,10 @@ import { isMine, mineCls, MineTag, mineFirst } from '../lib/mine'
 const one = (x: any) => (Array.isArray(x) ? x[0] : x)
 const today = () => isoDate()
 const inWarranty = (u?: string | null) => !!u && u >= today()
+const addMonths = (iso: string, m: number) => { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return isoDate(d) }
+// Free AMC renewals: ending in the next 2 months, or ended in the last month
+const renewalDue = (i: any) => i.status === 'Completed' && !!i.amc_until && i.amc_until <= addMonths(today(), 2) && i.amc_until >= addMonths(today(), -1)
+const waNum = (p?: string | null) => { const d = (p ?? '').replace(/\D/g, ''); return d.length >= 10 ? '91' + d.slice(-10) : '' }
 export default function AfterSales({ me, start = '' }: { me: any; start?: string }) {
   const qc = useQueryClient(), [tab, setTab] = useState<'inst' | 'tix' | 'rep' | 'mine' | 'find'>(start.startsWith('tix') ? 'tix' : start === 'rep' ? 'rep' : 'inst'), [msg, setMsg] = useState('')
   const [editJob, setEditJob] = useState<any>(null), [notesT, setNotesT] = useState<any>(null), [boxFor, setBoxFor] = useState<any>(null), [upd, setUpd] = useState<any>(null), [conv, setConv] = useState<any>(null), [form, setForm] = useState<'' | 'inst' | 'tix'>(''), [serialFor, setSerialFor] = useState<any>(null), [openId, setOpenId] = useState('')
@@ -24,7 +28,7 @@ export default function AfterSales({ me, start = '' }: { me: any; start?: string
   const desk = useDesk(), isDesk = !!desk.data?.me, [kindF, setKindF] = useState<'' | 'Software' | 'Technical' | 'mine'>((start === 'tix:Software' ? 'Software' : start === 'tix:Technical' ? 'Technical' : '') as any)
   const canTix = me.role === 'admin' || me.role === 'service' || isDesk // may change a ticket's status
   const refresh = () => qc.invalidateQueries({ queryKey: ['aftersales'] })
-  const inst = useQuery({ queryKey: ['aftersales', 'inst'], queryFn: async () => { const { data, error } = await supabase.from('installations').select('id,status,technician_id,created_at,job_updates(id,done,note,proof_path,created_at,update_date),site_name,what,installed_on,warranty_until,warranty_months,notes,inquiry_id,employees:technician_id(employee_name),giver:employees!created_by(employee_name),inquiries(customers(customer_name,city)),serials(id,serial_no,room,packing_no)').order('installed_on', { ascending: false }).limit(200); if (error) throw error; return data as any[] } })
+  const inst = useQuery({ queryKey: ['aftersales', 'inst'], queryFn: async () => { const { data, error } = await supabase.from('installations').select('id,status,technician_id,created_at,job_updates(id,done,note,proof_path,created_at,update_date),site_name,what,installed_on,warranty_until,warranty_months,amc_until,amc_reminded_at,notes,inquiry_id,employees:technician_id(employee_name),giver:employees!created_by(employee_name),inquiries(customers(customer_name,city,phone_number,contact_person)),serials(id,serial_no,room,packing_no)').order('installed_on', { ascending: false }).limit(200); if (error) throw error; return data as any[] } })
   const tix = useQuery({ queryKey: ['aftersales', 'tix'], queryFn: async () => { const { data, error } = await supabase.from('service_tickets').select('id,assigned_to,kind,repair_boxes(id,box_no,status),job_updates(id,done,note,proof_path,created_at,update_date),seq,site_name,title,details,priority,status,opened_at,closed_at,installations(warranty_until,inquiries(customers(customer_name,city))),assigned:employees!assigned_to(employee_name),giver:employees!opened_by(employee_name)').order('opened_at', { ascending: false }).limit(200); if (error) throw error; return data as any[] } })
   const appTix = useQuery({ queryKey: ['aftersales', 'app-tix'], queryFn: async () => { const { data, error } = await supabase.rpc('staff_customer_tickets'); if (error) throw error; return (data ?? {}) as Record<string, any> } })
   async function setStatus(t: any, status: string) { const { error } = await supabase.from('service_tickets').update({ status }).eq('id', t.id); setMsg(error ? error.message : ''); refresh() }
@@ -38,13 +42,21 @@ export default function AfterSales({ me, start = '' }: { me: any; start?: string
       {tab === 'inst' && <>
         {canWrite && <button className="primary bigbtn go" onClick={() => setForm('inst')}>+ Give installation work</button>}
         {inst.data && !inst.data.length && <p className="empty">No installations recorded yet.</p>}
+        {(() => { const due = (inst.data ?? []).filter(renewalDue).sort((a, b) => a.amc_until.localeCompare(b.amc_until)); return due.length > 0 && <div className="card" style={{ borderLeftColor: '#B8860B' }}>
+          <b>AMC renewals due ({due.length})</b>
+          <div className="muted">Free AMC ending in the next 2 months, or ended in the last month. Call or WhatsApp to renew.</div>
+          {due.map((i) => { const c = one(one(i.inquiries)?.customers), wa = waNum(c?.phone_number), over = i.amc_until < today(); return <div key={i.id} className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <span><b>{c?.customer_name ?? i.site_name}</b>{i.what ? ` · ${i.what}` : ''}<br /><span className="muted">{over ? 'Ended' : 'Ends'} {fmt(i.amc_until)}{i.amc_reminded_at ? ' · customer notified' : ''}</span></span>
+            {wa && <a className="link" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello${c?.contact_person ? ' ' + c.contact_person : ''}, this is OFORTT Technologies. Your free AMC for ${i.what || i.site_name} ${over ? 'ended' : 'ends'} on ${fmt(i.amc_until)}. Would you like to renew it?`)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+          </div> })}
+        </div> })()}
         {mineFirst(inst.data, (i) => isMine(me, i.technician_id), (i) => i.status === 'Completed').map((i) => <div className={`card tap${mineCls(isMine(me, i.technician_id) && i.status !== 'Completed')}`} key={i.id} style={{ borderLeftColor: inWarranty(i.warranty_until) ? '#6B8F72' : '#8b8f86', ...ageLook(i.created_at, i.status === 'Completed').style }} onClick={() => setOpenId(openId === i.id ? '' : i.id)}>
           <div className="row"><b>{one(one(i.inquiries)?.customers)?.customer_name ?? i.site_name}</b><span className={`pill${i.status === 'Completed' ? '' : ' Medium'}`}>{i.status === 'Completed' ? (inWarranty(i.warranty_until) ? 'Completed · in warranty' : 'Completed · warranty over') : i.job_updates?.length ? 'Partly done' : 'To do'}</span></div>
           <MineTag mine={isMine(me, i.technician_id) && i.status !== 'Completed'} />
           <AgeTag since={i.created_at} finished={i.status === 'Completed'} />
           {i.what && <div>{i.what}</div>}
           <div className="muted">{[i.site_name, one(one(i.inquiries)?.customers)?.city].filter(Boolean).join(' · ')}{one(i.giver)?.employee_name ? ` · Given by ${one(i.giver).employee_name}` : ''}</div>
-          <div className="muted">{i.status === 'Completed' ? `Completed ${fmt(i.installed_on)} by ${one(i.employees)?.employee_name ?? 'n/a'} · warranty until ${fmt(i.warranty_until)}` : `Given to ${one(i.employees)?.employee_name ?? 'nobody yet'} · planned ${fmt(i.installed_on)}`}</div>
+          <div className="muted">{i.status === 'Completed' ? `Completed ${fmt(i.installed_on)} by ${one(i.employees)?.employee_name ?? 'n/a'} · warranty until ${fmt(i.warranty_until)}${i.amc_until ? ` · free AMC until ${fmt(i.amc_until)}` : ''}` : `Given to ${one(i.employees)?.employee_name ?? 'nobody yet'} · planned ${fmt(i.installed_on)}`}</div>
           <AckBar kind="installation" id={i.id} />
           {(me.role === 'admin' || me.role === 'sales' || me.role === 'service_admin' || me.role === 'service') && <div className="bar" onClick={(e) => e.stopPropagation()}><button className="link" onClick={() => setEditJob({ kind: 'installation', row: i })}>✎ Edit</button></div>}
           {i.status !== 'Completed' && (me.role === 'admin' || (me.role === 'service' && i.technician_id === me.id)) && <button className="primary" onClick={(e) => { e.stopPropagation(); setUpd({ inst: i.id, title: `${i.site_name}${i.what ? ' · ' + i.what : ''}` }) }}>Update work (partly / fully done)</button>}
