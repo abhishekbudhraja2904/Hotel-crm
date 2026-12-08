@@ -22,7 +22,7 @@ export const DECLARATION = [
   'No Warranty on Proximity Card/ Band/ Tag, Power Supply, Battery, Energy Saving Switch and RFID Reader/ Tag.',
   'All disputes are subjected to the exclusive jurisdiction of the courts in Delhi only.',
 ]
-export const BANK = ['Bank: HDFC Bank', 'Branch: E-6, Local Shopping Center, Masjid Moth, Greater Kailash -2, New Delhi-110048', 'Account No: 50200044586140', 'NEFT / IFSC Code: HDFC0000027', 'Name: OFORT Technologies']
+export const BANK = ['Bank: IDFC First Bank', 'Branch: New Delhi - Chittaranjan Park Branch, Upper & Lower Ground Floor, South Delhi-110019', 'Account No: 83750369736', 'NEFT / IFSC Code: IDFB0020213', 'Name: Ofort Technologies Private Limited']
 
 export const num = (s: string) => { const n = parseFloat(String(s ?? '').replace(/,/g, '')); return isFinite(n) ? n : 0 }
 export const inr = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? 2 : 0 })
