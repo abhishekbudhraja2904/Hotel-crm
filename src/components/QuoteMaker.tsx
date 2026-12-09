@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { fmtDate, isoDate } from '../lib/dates'
 import { one } from '../lib/quotes'
-import { makeQuotePdf, totals, inr, num, lineAmount, IMG_FILES, type QData, type QItem, type QRow } from '../lib/quotePdf'
+import { makeQuotePdf, emptyInv, totals, inr, num, lineAmount, IMG_FILES, type QData, type QItem, type QRow } from '../lib/quotePdf'
 import { useQuoteTemplate, type QTemplate } from '../lib/quoteTemplate'
 import QuoteSetup from './QuoteSetup'
 import PartsEstimate from './PartsEstimate'
@@ -39,7 +39,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   const [d, setD] = useState<QData & { dateIso: string; inquiry: string }>(() => ({
     piNo: '', date: '', dateIso: isoDate(), inquiry: '', property: '', city: '', custName: '', address: '', gstn: '', contact: '', email: '',
     attendedBy: me.employee_name ?? '', attendedPhone: keep('phone', ''), payTerms: tpl.payTerms,
-    items: tpl.items.map((i) => ({ ...i })), install: tpl.install.map((r) => ({ ...r })), freight: tpl.freight.map((r) => ({ ...r })), notes: [...tpl.notes], remarks: [...tpl.remarks], gstRate: tpl.gstRate,
+    items: tpl.items.map((i) => ({ ...i })), install: tpl.install.map((r) => ({ ...r })), freight: tpl.freight.map((r) => ({ ...r })), notes: [...tpl.notes], remarks: [...tpl.remarks], gstRate: tpl.gstRate, format: 'quotation', inv: emptyInv(),
   }))
   const [open, setOpen] = useState<string>(''), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }))
@@ -162,9 +162,20 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {!more && <button type="button" className="link" onClick={() => setMore(true)}>+ Email / GSTN</button>}
       </div>
 
-      <div className="card"><b>Quotation</b>
+      <div className="bar" style={{ marginTop: 8 }}>
+        <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation</button>
+        <button type="button" className={d.format === 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'invoice' })}>Invoice (new header)</button>
+      </div>
+      <div className="card"><b>{d.format === 'invoice' ? 'Invoice' : 'Quotation'}</b>
         {field('P.I. number', 'piNo', 'PI/M9203')}
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
+        {d.format === 'invoice' && <>
+          <label>Invoice No. (blank = P.I. number)<input value={d.inv?.invoiceNo ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), invoiceNo: e.target.value } })} placeholder="OF/2026-27/3266" /></label>
+          <label>Pur Order No.<input value={d.inv?.poNo ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), poNo: e.target.value } })} placeholder="e.g. Telephonic" /></label>
+          <label>Eway Bill No.<input value={d.inv?.eway ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), eway: e.target.value } })} /></label>
+          <label>Shipment date<input value={d.inv?.shipDate ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), shipDate: e.target.value } })} placeholder="12/11/2026" /></label>
+          <label>Sent through<input value={d.inv?.through ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), through: e.target.value } })} placeholder="e.g. DTDC" /></label>
+        </>}
         {field('Inquiry attended by', 'attendedBy')}
         {field('My phone number', 'attendedPhone', '', 'tel')}
       </div>
