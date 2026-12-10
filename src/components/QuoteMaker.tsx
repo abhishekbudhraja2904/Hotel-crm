@@ -163,10 +163,10 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
       </div>
 
       <div className="bar" style={{ marginTop: 8 }}>
-        <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation</button>
+        <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation Pvt Ltd</button>
         <button type="button" className={d.format === 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'invoice' })}>Invoice (new header)</button>
       </div>
-      <div className="card"><b>{d.format === 'invoice' ? 'Invoice' : 'Quotation'}</b>
+      <div className="card"><b>{d.format === 'invoice' ? 'Invoice' : 'Quotation Pvt Ltd'}</b>
         {field('P.I. number', 'piNo', 'PI/M9203')}
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {d.format === 'invoice' && <>
