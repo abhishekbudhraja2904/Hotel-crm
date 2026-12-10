@@ -218,3 +218,9 @@ header .hbell{flex:0 0 auto;display:inline-flex}
 @media(max-width:767px){header{padding-right:52px}header .hbell{position:absolute;top:8px;right:8px;z-index:6}header .muted{font-size:13px}}
 
 nav .a-qm{--ac:#0E7C86}nav .a-tgt{--ac:#C2375A}nav .a-conv{--ac:#5B5BD6}
+
+/* sliding bar above the kanban board (always in reach, even when the board is tall) and the per-card "Move to" shortcut */
+.kslide{position:sticky;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 0 6px;background:var(--page);border:1px solid var(--line);border-radius:10px}
+.kslide input[type=range]{flex:1;min-width:0;height:28px;margin:0;padding:0;accent-color:var(--accent,#B9532F);background:transparent;border:0}
+.kslide span{font-size:12px;opacity:.6}
+.kmove{width:100%;font-size:14px;padding:6px 8px}

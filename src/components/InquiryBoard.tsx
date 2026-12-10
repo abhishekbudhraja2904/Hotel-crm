@@ -43,6 +43,10 @@ function CardBody({ r, note, me, editable, temp, money, stages }: { r: any; note
 export default function InquiryBoard({ rows, columns, allStages, me, notes, money, temp, version, onMove, onOpen }: { rows: any[]; columns: string[]; allStages: string[]; me: any; notes?: Map<string, any>; money?: MoneyMap; temp: (r: any) => string; version: number; onMove: (r: any, stage: string) => void; onOpen: (r: any) => void }) {
   const [ovr, setOvr] = useState<Record<string, string>>({}), [drag, setDrag] = useState<any>(null), [over, setOver] = useState('')
   const latest = useRef<any>({})
+  const [sc, setSc] = useState({ left: 0, max: 0 }), [hdr, setHdr] = useState(56) // sideways position of the board, and the header height the slider sticks under
+  const syncSc = () => { const b = boardRef.current; if (b) setSc({ left: b.scrollLeft, max: Math.max(0, b.scrollWidth - b.clientWidth) }); setHdr(document.querySelector('header')?.getBoundingClientRect().height ?? 56) }
+  useEffect(() => { syncSc(); window.addEventListener('resize', syncSc); const t = setTimeout(syncSc, 400); return () => { window.removeEventListener('resize', syncSc); clearTimeout(t) } }, [columns.length, rows.length])
+  const moveTo = (r: any, to: string) => { if (!to || to === eff(r)) return; if (!ASKS_FIRST.includes(to)) setOvr((o) => ({ ...o, [r.id]: to })); onMove(r, to) } // the "Move to" shortcut on a card
   const w = useRef({ move: (e: PointerEvent) => latest.current.onMove(e), up: (e: PointerEvent) => latest.current.onUp(e), cancel: () => latest.current.onCancel() }).current // fixed identities so the listeners can be removed
   const g = useRef<any>(null), boardRef = useRef<HTMLDivElement>(null), raf = useRef(0)
   useEffect(() => setOvr({}), [version]) // fresh data from the server replaces any "moved ahead of time" cards
@@ -85,12 +89,14 @@ export default function InquiryBoard({ rows, columns, allStages, me, notes, mone
   }
   return <>
     <div className="muted" style={{ fontSize: 13, margin: '2px 0 6px' }}>🔥 Hot · 🌤 Warm · ❄️ Cold, by the date the customer needs it. Hottest first in each column.</div>
-    <div className="kboard" ref={boardRef}>
+    {sc.max > 0 && <div className="kslide" style={{ top: hdr }} data-nodrag><span aria-hidden>◀</span><input type="range" min={0} max={sc.max} step={1} value={Math.min(sc.left, sc.max)} aria-label="Slide the board left and right" onChange={(e) => { const b = boardRef.current; if (b) b.scrollLeft = Number(e.target.value) }} /><span aria-hidden>▶</span></div>}
+    <div className="kboard" ref={boardRef} onScroll={syncSc}>
       {columns.map((s) => { const list = sorted(rows.filter((r) => eff(r) === s), s)
         return <div key={s} data-stage={s} className={`kcol${over === s ? ' over' : ''}`} style={{ borderTopColor: stageColour(s, allStages) }}>
           <div className="row"><b>{s}</b><span className="pill">{list.length}</span></div>
           {list.map((r) => <div key={r.id} className={`kcard${tOf(r, s) ? ' kt-' + tOf(r, s) : ''}${drag?.r.id === r.id ? ' dragging' : ''}`} style={tOf(r, s) ? undefined : { borderLeftColor: stageColour(s, allStages) }} onPointerDown={(e) => down(e, r)} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest(STOP)) e.preventDefault() }}>
             <CardBody r={r} note={notes?.get(r.id)} me={me} editable temp={tOf(r, s)} money={money} stages={allStages} />
+            <select data-nodrag className="kmove" value="" aria-label="Move this card to another stage" onChange={(e) => moveTo(r, e.target.value)}><option value="">Move to…</option>{columns.filter((c) => c !== s).map((c) => <option key={c} value={c}>{c}</option>)}</select>
           </div>)}
           {!list.length && <div className="muted kempty">Drop here</div>}
         </div> })}
