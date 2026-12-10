@@ -8,7 +8,7 @@ import DateField from './DateField'
 // The trainee's screen: two boxes, "Done today" and "Next", both filled and saved each day.
 export default function TraineeLog({ me }: { me: any }) {
   const qc = useQueryClient(), today = isoDate()
-  const logs = useQuery({ queryKey: ['trainee-logs', me.id], queryFn: async () => { const { data, error } = await supabase.from('trainee_logs').select('id,log_date,done_today,next_up,updated_at').eq('employee_id', me.id).order('log_date', { ascending: false }).limit(30); if (error) throw error; return data ?? [] } })
+  const logs = useQuery({ queryKey: ['trainee-logs', me.id], queryFn: async () => { const { data, error } = await supabase.from('trainee_logs').select('id,log_date,done_today,next_up,updated_at').eq('employee_id', me.id).order('log_date', { ascending: false }).limit(90); if (error) throw error; return data ?? [] } })
   const mine = (logs.data ?? []).find((l: any) => l.log_date === today)
   const [done, setDone] = useState<string | null>(null), [next, setNext] = useState<string | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const vDone = done ?? mine?.done_today ?? '', vNext = next ?? mine?.next_up ?? ''
@@ -28,6 +28,8 @@ export default function TraineeLog({ me }: { me: any }) {
       {err && <p className="msg">{err}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Saving…' : same ? 'Saved ✓' : 'Save'}</button>
     </form>
+    {(logs.data ?? []).filter((l: any) => l.log_date !== today).map((l: any) => <div className="card" key={l.id}><b>{fmtDate(l.log_date)}</b>
+      <div className="muted"><b>Done today:</b> {l.done_today}</div><div className="muted"><b>Next:</b> {l.next_up}</div></div>)}
   </section>
 }
 
