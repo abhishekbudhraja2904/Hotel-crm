@@ -149,6 +149,10 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   return (
     <section>
       <h3>Quote maker</h3>
+      <div className="bar" style={{ marginTop: 4, marginBottom: 8 }}>
+        <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation Pvt Ltd</button>
+        <button type="button" className={d.format === 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'invoice' })}>Quotation Prop.</button>
+      </div>
       <p className="muted" style={{ margin: 0 }}>Fill this in, type the prices, and download the OFORT quotation as a PDF. Prices are not saved anywhere; only the history of which quotation was made is kept.</p>
 
       <div className="card"><b>Customer</b>
@@ -162,11 +166,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {!more && <button type="button" className="link" onClick={() => setMore(true)}>+ Email / GSTN</button>}
       </div>
 
-      <div className="bar" style={{ marginTop: 8 }}>
-        <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation Pvt Ltd</button>
-        <button type="button" className={d.format === 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'invoice' })}>Invoice (new header)</button>
-      </div>
-      <div className="card"><b>{d.format === 'invoice' ? 'Invoice' : 'Quotation Pvt Ltd'}</b>
+      <div className="card"><b>{d.format === 'invoice' ? 'Quotation Prop.' : 'Quotation Pvt Ltd'}</b>
         {field('P.I. number', 'piNo', 'PI/M9203')}
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {d.format === 'invoice' && <>
