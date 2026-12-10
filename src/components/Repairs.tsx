@@ -34,13 +34,11 @@ export default function Repairs({ me }: { me: any }) {
         {one(b.ticket) && <div className="muted">🎫 From ticket S-{String(one(b.ticket).seq).padStart(3, '0')} · {one(b.ticket).title}</div>}
         <div className="muted">Given to {one(b.assigned)?.employee_name ?? 'nobody yet'}{one(b.giver)?.employee_name ? ` · by ${one(b.giver).employee_name}` : ''}</div>
         {!done && <AckBar kind="repair" id={b.id} />}
-        {!done && mayWork(b) && !its.length && <div className="warnbox" style={{ display: 'grid', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-          <b>Open the box and list every piece inside it.</b>
-          <button className="primary bigbtn go" onClick={() => setPieces(b)}>📦 List the pieces in the box</button></div>}
-        {!done && !mayWork(b) && !its.length && <div className="muted">⏳ Waiting for {one(b.assigned)?.employee_name ?? 'the service person'} to open the box and list the pieces</div>}
-        {!done && mayWork(b) && its.length > 0 && <div className="bar" onClick={(e) => e.stopPropagation()}>
-          <button className="primary" onClick={() => setPieces(b)}>Pieces in the box</button>
-          <button className="primary" onClick={() => setUpd({ box: b.id, title: `Repair box no. ${b.box_no} · ${b.customer_name}` })}>Update work (partly / fully done)</button></div>}
+        {!done && !mayWork(b) && !its.length && <div className="muted">⏳ Waiting for {one(b.assigned)?.employee_name ?? 'the service person'} to start on this box</div>}
+        {!done && mayWork(b) && <div className="bar" onClick={(e) => e.stopPropagation()}>
+          <button className="primary" onClick={() => setUpd({ box: b.id, title: `Repair box no. ${b.box_no} · ${b.customer_name}` })}>Update work (partly / fully done)</button>
+          <button onClick={() => setPieces(b)}>Spare parts used (optional)</button></div>}
+        {done && mayWork(b) && <div className="bar" onClick={(e) => e.stopPropagation()}><button onClick={() => setPieces(b)}>Add / edit spare parts used</button></div>}
         {me.role === 'service' && b.assigned_to === me.id && <div className="bar" onClick={(e) => e.stopPropagation()}><button onClick={() => setConv({ box: b.id, title: `Repair box no. ${b.box_no} · ${b.customer_name}` })}>+ Add conveyance</button></div>}
         {(me.role === 'admin' || me.role === 'service' || me.role === 'service_admin') && <div className="bar" onClick={(e) => e.stopPropagation()}><button className="link" onClick={() => setEditBox(b)}>✎ Edit</button></div>}
         {!done && <div className="bar" onClick={(e) => e.stopPropagation()}><HandOverButton me={me} kind="repair" id={b.id} currentId={b.assigned_to} title={`Repair box no. ${b.box_no} · ${b.customer_name}`} /></div>}
@@ -82,14 +80,14 @@ function Pieces({ box, onClose, onChanged }: { box: any; onClose: () => void; on
     const { error } = await supabase.rpc('delete_repair_item', { p_item: i.id }); setErr(error ? error.message : ''); onChanged()
   }
   return <div className="modal"><div className="card">
-    <h3 style={{ margin: 0 }}>Repair box no. {box.box_no}: pieces</h3><div className="muted">{box.customer_name}{box.city ? ` · ${box.city}` : ''}</div>
+    <h3 style={{ margin: 0 }}>Repair box no. {box.box_no}: pieces and spare parts</h3><div className="muted">{box.customer_name}{box.city ? ` · ${box.city}` : ''}</div>
     {err && <p className="msg">{err}</p>}
     {its.map((i) => <div className="card" key={i.id} style={{ margin: 0 }}>
       <div className="row"><b>{i.product}</b><span className={`pill${i.status === 'Repaired' ? '' : ' Medium'}`}>{i.status === 'Pending' ? 'Not checked yet' : i.status}</span></div>
       {i.fault && <div className="muted">Fault: {i.fault}</div>}{i.repaired && <div className="muted">Repaired: {i.repaired}</div>}
       {i.repair_item_spares?.length > 0 && <div className="muted">Spares: {i.repair_item_spares.map((s: any) => `${Number(s.qty)} × ${one(s.spare_parts)?.name ?? '?'}`).join(', ')}</div>}
       <div className="bar"><button onClick={() => setEdit(i)}>Change</button><button className="link" onClick={() => del(i)}>Remove</button></div></div>)}
-    {!its.length && <p className="empty">Nothing listed yet. Open the box, then add each piece.</p>}
+    {!its.length && <p className="empty">Nothing listed yet. This is optional: add a piece to record the spare parts used on it.</p>}
     <button className="primary" onClick={() => setEdit({})}>+ Add a piece</button>
     <button className="link" onClick={onClose}>Close</button>
     {edit && <PieceForm box={box} item={edit} onClose={() => setEdit(null)} onDone={onChanged} />}
