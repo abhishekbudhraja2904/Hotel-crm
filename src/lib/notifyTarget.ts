@@ -7,5 +7,5 @@ export function notifyTab(kind: string | undefined, title: string | undefined, r
   if (k === 'ticket' || /ticket|\bs-\d{3}\b/.test(t)) return svcSide
   if (/repair|install|ack|acknowledge|job|box/.test(k + ' ' + t)) return role === 'service' || role === 'sales' ? 'after' : svcSide
   if (/follow|inquiry|enquiry|quotation|quote|lead/.test(k + ' ' + t)) return /quot/.test(k + ' ' + t) ? 'quo' : 'inq'
-  return role === 'service' ? 'after' : role === 'service_admin' ? 'svc' : 'dash'
+  return role === 'trainee' ? 'tlog' : role === 'service' ? 'after' : role === 'service_admin' ? 'svc' : 'dash'
 }
