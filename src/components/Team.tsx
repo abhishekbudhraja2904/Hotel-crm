@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+const ROLE_NAME: Record<string, string> = { sales: 'Sales executive', service: 'Installation / service', service_admin: 'Service admin (view only)' }
 export default function Team() {
   const [del, setDel] = useState<any>(null), [pw, setPw] = useState(''), [dbusy, setDbusy] = useState(false), [derr, setDerr] = useState('')
   const [rs, setRs] = useState<any>(null), [rnew, setRnew] = useState(''), [rown, setRown] = useState(''), [rbusy, setRbusy] = useState(false), [rerr, setRerr] = useState('')
@@ -14,6 +15,13 @@ export default function Team() {
     setBusy(false)
     if (error || res?.error) return setMsg(res?.error || error!.message)
     setF({ name: '', email: '', password: '', role: 'sales' }); qc.invalidateQueries({ queryKey: ['employees'] }); setMsg('Employee added. Share their email and password with them.')
+  }
+  const [rc, setRc] = useState<any>(null), [rcRole, setRcRole] = useState('service'), [rcBusy, setRcBusy] = useState(false)
+  async function changeRole(e: React.FormEvent) {
+    e.preventDefault(); setRcBusy(true)
+    const { error } = await supabase.from('employees').update({ role: rcRole }).eq('id', rc.id)
+    setRcBusy(false); if (error) return setMsg(error.message)
+    setMsg(`${rc.employee_name} is now ${ROLE_NAME[rcRole]}. They should close and reopen the app to see their new screens.`); setRc(null); qc.invalidateQueries({ queryKey: ['employees'] })
   }
   async function toggle(r: any) {
     if (!r.active || confirm(`Reactivate ${r.employee_name}?`)) {
@@ -48,12 +56,16 @@ export default function Team() {
   return (
     <section>
       {data.map((r: any) => <div className="card" key={r.id}><div className="row"><b>{r.employee_name}</b><span className="pill">{r.role}</span></div>
-        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar"><button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" onClick={() => { setRs(r); setRnew(''); setRown(''); setRerr('') }}>Reset password</button><button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
+        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar"><button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" onClick={() => { setRs(r); setRnew(''); setRown(''); setRerr('') }}>Reset password</button>{r.role !== 'admin' && <button className="link" onClick={() => { setRc(r); setRcRole(r.role === 'sales' ? 'service' : 'sales') }}>Change role</button>}<button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
       {rs && <div className="modal"><form className="card" onSubmit={resetPw}><h3 style={{ margin: 0 }}>New password for {rs.employee_name}</h3>
         <p className="muted" style={{ margin: 0 }}>Type the new password and tell {rs.employee_name} what it is. They can sign in with it straight away.</p>
         <label>New password (at least 8 characters)<input required minLength={8} type="text" autoComplete="off" value={rnew} onChange={(e) => setRnew(e.target.value)} /></label>
         <label>To confirm, type YOUR OWN password<input required type="password" autoComplete="current-password" value={rown} onChange={(e) => setRown(e.target.value)} /></label>
         {rerr && <p className="msg">{rerr}</p>}<button className="primary" disabled={rbusy}>{rbusy ? 'Saving…' : 'Set new password'}</button><button type="button" className="link" onClick={() => setRs(null)}>Cancel</button></form></div>}
+      {rc && <div className="modal"><form className="card" onSubmit={changeRole}><h3 style={{ margin: 0 }}>Change role for {rc.employee_name}</h3>
+        <p className="muted" style={{ margin: 0 }}>Now: {ROLE_NAME[rc.role] ?? rc.role}. Their login and password stay the same. Work already given to them stays with them.</p>
+        <label>New role<Sel value={rcRole} onChange={(e) => setRcRole(e.target.value)}>{Object.entries(ROLE_NAME).filter(([k]) => k !== rc.role).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Sel></label>
+        <button className="primary" disabled={rcBusy}>{rcBusy ? 'Saving…' : 'Change role'}</button><button type="button" className="link" onClick={() => setRc(null)}>Cancel</button></form></div>}
       {del && <div className="modal"><form className="card" onSubmit={remove}><h3 style={{ margin: 0 }}>Delete {del.employee_name}?</h3>
         <p className="muted" style={{ margin: 0 }}>Their login is removed and they can never sign in again. If they have work history, they are deactivated instead and their records are kept. To confirm, type YOUR OWN password.</p>
         <label>Your password<input type="password" required autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></label>
