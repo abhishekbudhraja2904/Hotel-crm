@@ -9,32 +9,25 @@ import DateField from './DateField'
 export default function TraineeLog({ me }: { me: any }) {
   const qc = useQueryClient(), today = isoDate()
   const logs = useQuery({ queryKey: ['trainee-logs', me.id], queryFn: async () => { const { data, error } = await supabase.from('trainee_logs').select('id,log_date,done_today,next_up,updated_at').eq('employee_id', me.id).order('log_date', { ascending: false }).limit(30); if (error) throw error; return data ?? [] } })
-  const mine = (logs.data ?? []).find((l: any) => l.log_date === today), prev = (logs.data ?? []).find((l: any) => l.log_date < today)
+  const mine = (logs.data ?? []).find((l: any) => l.log_date === today)
   const [done, setDone] = useState<string | null>(null), [next, setNext] = useState<string | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const vDone = done ?? mine?.done_today ?? '', vNext = next ?? mine?.next_up ?? ''
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr('')
-    if (!vDone.trim() || !vNext.trim()) return setErr('Fill both boxes: what you did today, and what is next.')
+    if (!vDone.trim() || !vNext.trim()) return setErr('Fill both boxes.')
     setBusy(true)
     const { error } = await supabase.rpc('save_trainee_log', { p_done: vDone, p_next: vNext })
     setBusy(false); if (error) return setErr(error.message)
-    setDone(null); setNext(null); qc.invalidateQueries({ queryKey: ['trainee-logs'] })
+    qc.invalidateQueries({ queryKey: ['trainee-logs'] })
   }
+  const same = !!mine && vDone === mine.done_today && vNext === mine.next_up
   return <section>
-    <h3>My day · {fmtDate(today)}</h3>
-    <div className={mine ? 'card' : 'warnbox'}>{mine ? <>✅ Saved for today ({fmtDateTime(mine.updated_at)}). You can still change it today.</> : '⚠️ Not saved yet today. Fill both boxes and press Save.'}</div>
-    {prev && !mine && <div className="muted">You planned yesterday: {prev.next_up}</div>}
     <form className="card" onSubmit={save}>
-      <label>Done today<textarea rows={5} value={vDone} onChange={(e) => setDone(e.target.value)} placeholder="What did you do today?" /></label>
-      <label>Next<textarea rows={4} value={vNext} onChange={(e) => setNext(e.target.value)} placeholder="What will you do next?" /></label>
+      <label>Done today<textarea rows={6} value={vDone} onChange={(e) => setDone(e.target.value)} /></label>
+      <label>Next<textarea rows={6} value={vNext} onChange={(e) => setNext(e.target.value)} /></label>
       {err && <p className="msg">{err}</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Saving…' : mine ? 'Update today’s log' : 'Save today’s log'}</button>
+      <button className="primary" disabled={busy}>{busy ? 'Saving…' : same ? 'Saved ✓' : 'Save'}</button>
     </form>
-    {(logs.data ?? []).filter((l: any) => l.log_date !== today).length > 0 && <>
-      <h3>Earlier days</h3>
-      {(logs.data ?? []).filter((l: any) => l.log_date !== today).map((l: any) => <div className="card" key={l.id}><b>{fmtDate(l.log_date)}</b>
-        <div className="muted">Done: {l.done_today}</div><div className="muted">Next: {l.next_up}</div></div>)}
-    </>}
   </section>
 }
 
