@@ -260,9 +260,9 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   }
   const sx = M + CW * split
   text('For  OFORT Technologies', sx + 10, y - 11, 8.5, B)
-  // the Pvt. Ltd. quotation carries the round Pvt. Ltd. stamp; the Prop. invoice keeps the old OFORT Technologies stamp
-  const st = inv ? imgs.stamp : (imgs.stampPvt ?? imgs.stamp)
-  if (st) { const sw = inv ? 54 : 64; page.drawImage(st, { x: sx + 40, y: y - (inv ? 76 : 80), width: sw, height: (st.height / st.width) * sw }) }
+  // both formats carry the round OFORT Technologies Pvt. Ltd. stamp
+  const st = imgs.stampPvt ?? imgs.stamp
+  if (st) { const sw = 64; page.drawImage(st, { x: sx + 40, y: y - 80, width: sw, height: (st.height / st.width) * sw }) }
   text("Receiver's Signatures With Stamp", M + 6, y - bh2 + (inv ? 6 : 6), 7, F)
   text('Authorised Signatory', sx + CW * (1 - split) - 80, y - bh2 + 6, 7.5, B)
   y -= bh2
