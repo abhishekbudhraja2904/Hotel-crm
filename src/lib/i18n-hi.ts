@@ -1277,5 +1277,7 @@ const HI: Record<string, string> = {
 "Could not copy. Please try again.": "कॉपी नहीं हुआ। दोबारा कोशिश करें।"
 ,"(amount not typed)": "(रकम नहीं लिखी)"
 ,"Heading of the document (blank = standard)": "दस्तावेज़ का हेडिंग (खाली = स्टैंडर्ड)"
+,"Wording on the quotation (one line per row, you can change it)": "कोटेशन पर लिखा शब्द (हर लाइन अलग, आप बदल सकते हैं)"
+,"Edit name / HSN / note": "नाम / HSN / नोट बदलें"
 }
 export default HI
