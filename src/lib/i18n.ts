@@ -57,7 +57,8 @@ function walk(node: Node) {
   if (node.nodeType === 3) { if (!SKIP.has((node.parentElement?.tagName) ?? '')) text(node as Text); return }
   if (node.nodeType !== 1) return
   const el = node as Element
-  if (SKIP.has(el.tagName) || el.closest('[data-no-translate]')) return
+  if (el.closest('[data-no-translate]')) return
+  if (SKIP.has(el.tagName)) { if (el.tagName === 'TEXTAREA') attrs(el); return }
   attrs(el)
   for (const c of Array.from(el.childNodes)) walk(c)
 }
