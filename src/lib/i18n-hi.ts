@@ -750,7 +750,7 @@ const HI: Record<string, string> = {
 "Invited": "इनवाइट भेजा",
 "Not invited": "इनवाइट नहीं भेजा",
 "Customer app": "कस्टमर ऐप",
-"Conveyance": "कन्वेयंस (यात्रा खर्च)",
+"Conveyance": "कन्वेयंस",
 "My day": "मेरा दिन",
 "Parts estimate": "पार्ट्स का अनुमान",
 "Quote maker": "कोटेशन बनाएं",
