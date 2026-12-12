@@ -84,16 +84,16 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   const need = (h: number) => { if (y - h < BOT) { newPage(); tableHead() } }
 
   function tableHead() {
-    const h = 22
+    const h = 30
     box(M, y - h, CW, h, GREY)
     const heads = ['S. No.', 'DESCRIPTION', '', 'Qty (No)', 'List Price (INR)', single ? 'Price per piece (INR)' : 'Special Promotion Price (INR)', 'Amount Before GST (INR)']
     heads.forEach((t, i) => {
       if (i === 2 || (i === 4 && single)) return
       if (i > 0) page.drawLine({ start: { x: cx[i], y }, end: { x: cx[i], y: y - h }, thickness: 0.6, color: LINE })
-      const lines = i === 1 || i === 2 ? [t] : wrap(t, B, 6.5, cw[i] - 4)
+      const lines = i === 1 || i === 2 ? [t] : wrap(t, B, 8, cw[i] - 3)
       lines.slice(0, 3).forEach((l, k) => {
-        const w = B.widthOfTextAtSize(l, i === 1 ? 8 : 6.5)
-        text(l, i === 1 ? cx[i] + (cw[i] - w) / 2 : cx[i] + (cw[i] - w) / 2, y - 9 - k * 7.5 + (lines.length === 1 ? -3 : 0), i === 1 ? 8 : 6.5, B)
+        const w = B.widthOfTextAtSize(l, i === 1 ? 10 : 8)
+        text(l, i === 1 ? cx[i] + (cw[i] - w) / 2 : cx[i] + (cw[i] - w) / 2, y - 10 - k * 9 + (lines.length === 1 ? -6 : 0), i === 1 ? 10 : 8, B)
       })
     })
     y -= h
@@ -151,65 +151,65 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   // customer / payment block
   const half = CW / 2
   const left: string[] = [d.custName, d.address, d.contact ? 'Contact No.: ' + d.contact : '', d.email ? 'Email: ' + d.email : ''].filter(Boolean)
-  const leftLines = left.flatMap((l) => wrap(l, F, 8.5, half - 14))
-  const hdr = 14, bh = hdr + Math.max(leftLines.length * 11, 50) + 4
+  const leftLines = left.flatMap((l) => wrap(l, F, 10.5, half - 14))
+  const hdr = 17, bh = hdr + Math.max(leftLines.length * 13.5, 62) + 4
   box(M, y - bh, half, bh); box(M + half, y - bh, half, bh)
   box(M, y - hdr, half, hdr, GREY); box(M + half, y - hdr, half, hdr, GREY)
-  text("Customer's Name & Address:", M + 6, y - 10, 8, B); text('Purchase Order Details', M + half + 6, y - 10, 8, B)
-  leftLines.forEach((l, i) => text(l, M + 6, y - hdr - 12 - i * 11, 8.5, i === 0 ? B : F))
+  text("Customer's Name & Address:", M + 6, y - 12, 9.5, B); text('Purchase Order Details', M + half + 6, y - 12, 9.5, B)
+  leftLines.forEach((l, i) => text(l, M + 6, y - hdr - 13 - i * 13.5, 10.5, i === 0 ? B : F))
   const rx = M + half + 6
-  text("Customer's GSTN No:", rx, y - hdr - 12, 8, B); text(d.gstn, rx + 82, y - hdr - 12, 8.5)
-  text('Inquiry Attended by:', rx, y - hdr - 25, 8, B); text([d.attendedBy, d.attendedPhone].filter(Boolean).join('  -  '), rx + 82, y - hdr - 25, 8.5)
-  text('Payment Terms:', rx, y - hdr - 38, 8, B); text(d.payTerms, rx + 82, y - hdr - 38, 8.5)
+  text("Customer's GSTN No:", rx, y - hdr - 13, 9.5, B); text(d.gstn, rx + 100, y - hdr - 13, 10)
+  text('Inquiry Attended by:', rx, y - hdr - 29, 9.5, B); text([d.attendedBy, d.attendedPhone].filter(Boolean).join('  -  '), rx + 100, y - hdr - 29, 10)
+  text('Payment Terms:', rx, y - hdr - 45, 9.5, B); text(d.payTerms, rx + 100, y - hdr - 45, 10)
   y -= bh + 8
 
   const intro = `Hotel Lock Management Solution for your hotel property ${d.property || ''}${d.city ? ' in ' + d.city : ''}`
-  text('A', M + 6, y - 10, 9, B); text(intro, M + 28, y - 10, 9, B); y -= 18
+  text('A', M + 6, y - 11, 10.5, B); text(intro, M + 28, y - 11, 10.5, B); y -= 20
   tableHead()
 
   // ---------- items ----------
   const on = d.items.filter((i) => i.on)
   on.forEach((it, idx) => {
     const dw = cw[1] - 10
-    const nameL = wrap(it.name, B, 8.5, dw), body = [...it.lines, ...(single && it.note ? [it.note] : [])].flatMap((l) => wrap(l, F, 7.5, dw))
+    const nameL = wrap(it.name, B, 10.5, dw), body = [...it.lines, ...(single && it.note ? [it.note] : [])].flatMap((l) => wrap(l, F, 9.5, dw))
     const hsn = it.hsn ? [`HSN Code: ${it.hsn}`] : []
-    const textH = 6 + nameL.length * 10.5 + (body.length + hsn.length) * 9.4 + 6
-    const h = Math.max(textH, 40)
+    const textH = 8 + nameL.length * 13 + (body.length + hsn.length) * 11.8 + 6
+    const h = Math.max(textH, 46)
     need(h)
     const top = y
     box(M, y - h, CW, h)
     for (let i = 1; i < 7; i++) if (i !== 2 && !(i === 4 && single)) page.drawLine({ start: { x: cx[i], y: top }, end: { x: cx[i], y: top - h }, thickness: 0.6, color: LINE })
-    text(roman(idx), cx[0] + 7, top - 14, 8.5, B)
-    let ty = top - 14
-    nameL.forEach((l) => { text(l, cx[1] + 5, ty, 8.5, B); ty -= 10.5 })
-    ;[...body, ...hsn].forEach((l) => { text(l, cx[1] + 5, ty + 1, 7.5); ty -= 9.4 })
-    right(String(num(it.qty) || ''), cx[3] + cw[3] - 4, top - 14, 8.5)
-    if (!single) right(it.list ? inr(num(it.list)) : '', cx[4] + cw[4] - 4, top - 14, 8.5)
-    right(it.special ? inr(num(it.special)) : '', cx[5] + cw[5] - 4, top - 14, 8.5, B)
-    right(it.free ? 'FREE' : inr(lineAmount(it)), cx[6] + cw[6] - 4, top - 14, 8.5, B)
-    if (it.note && !single) wrap(it.note, F, 6.5, cw[4] - 6).forEach((l, k) => text(l, cx[4] + 3, top - 30 - k * 8, 6.5))
+    text(roman(idx), cx[0] + 7, top - 16, 10.5, B)
+    let ty = top - 16
+    nameL.forEach((l) => { text(l, cx[1] + 5, ty, 10.5, B); ty -= 13 })
+    ;[...body, ...hsn].forEach((l) => { text(l, cx[1] + 5, ty + 1, 9.5); ty -= 11.8 })
+    right(String(num(it.qty) || ''), cx[3] + cw[3] - 4, top - 16, 10.5)
+    if (!single) right(it.list ? inr(num(it.list)) : '', cx[4] + cw[4] - 4, top - 16, 10.5)
+    right(it.special ? inr(num(it.special)) : '', cx[5] + cw[5] - 4, top - 16, 10.5, B)
+    right(it.free ? 'FREE' : inr(lineAmount(it)), cx[6] + cw[6] - 4, top - 16, 10.5, B)
+    if (it.note && !single) wrap(it.note, F, 8, cw[4] - 6).forEach((l, k) => text(l, cx[4] + 3, top - 34 - k * 9.5, 8))
     y -= h
   })
   const t = totals(d)
-  need(20)
-  box(M, y - 20, CW, 20, GREY); right('Total A (INR)', cx[6] - 6, y - 13, 9, B); right(inr(t.a), cx[6] + cw[6] - 4, y - 13, 9.5, B); y -= 20
+  need(24)
+  box(M, y - 24, CW, 24, GREY); right('Total A (INR)', cx[6] - 6, y - 16, 10.5, B); right(inr(t.a), cx[6] + cw[6] - 4, y - 16, 11, B); y -= 24
 
   // ---------- B and C ----------
   const sect = (letter: string, title: string, rows: QRow[]) => {
     const act = rows.filter((r) => r.on)
     if (!act.length) return
     need(30); y -= 8
-    text(letter, M + 6, y - 10, 9, B); text(title, M + 28, y - 10, 9, B); y -= 16
+    text(letter, M + 6, y - 11, 10.5, B); text(title, M + 28, y - 11, 10.5, B); y -= 19
     act.forEach((r, i) => {
-      const dw = cw[0] + cw[1] - 40, lab = wrap(r.label, B, 8.5, dw), body = r.lines.flatMap((l) => wrap(l, F, 7.5, dw))
-      const val = wrap(num(r.amount ?? '') > 0 ? `Rs. ${inr(num(r.amount ?? ''))}` : r.value, B, 8, cw[3] + cw[4] + cw[5] + cw[6] - 8)
-      const h = Math.max(8 + lab.length * 10.5 + body.length * 9.4 + 4, 8 + val.length * 10 + 4, 22)
+      const dw = cw[0] + cw[1] - 40, lab = wrap(r.label, B, 10.5, dw), body = r.lines.flatMap((l) => wrap(l, F, 9.5, dw))
+      const val = wrap(num(r.amount ?? '') > 0 ? `Rs. ${inr(num(r.amount ?? ''))}` : r.value, B, 10, cw[3] + cw[4] + cw[5] + cw[6] - 8)
+      const h = Math.max(10 + lab.length * 13 + body.length * 11.8 + 4, 10 + val.length * 12.5 + 4, 26)
       need(h)
       box(M, y - h, CW, h)
       page.drawLine({ start: { x: cx[3], y }, end: { x: cx[3], y: y - h }, thickness: 0.6, color: LINE })
-      text(roman(i), M + 7, y - 14, 8.5, B)
-      let ty = y - 14; lab.forEach((l) => { text(l, M + 32, ty, 8.5, B); ty -= 10.5 }); body.forEach((l) => { text(l, M + 32, ty + 1, 7.5); ty -= 9.4 })
-      val.forEach((l, k) => text(l, cx[3] + 4, y - 14 - k * 10, 8, B))
+      text(roman(i), M + 7, y - 16, 10.5, B)
+      let ty = y - 16; lab.forEach((l) => { text(l, M + 32, ty, 10.5, B); ty -= 13 }); body.forEach((l) => { text(l, M + 32, ty + 1, 9.5); ty -= 11.8 })
+      val.forEach((l, k) => text(l, cx[3] + 4, y - 16 - k * 12.5, 10, B))
       y -= h
     })
   }
@@ -219,40 +219,40 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
   // ---------- notes ----------
   const notes = d.notes.map((n) => n.trim()).filter(Boolean)
   if (notes.length) {
-    need(24 + notes.length * 10); y -= 10
-    text('Note:', M + 4, y - 9, 8.5, B); y -= 14
-    notes.forEach((n, i) => { const ls = wrap(n, F, 8, CW - 30); need(ls.length * 10 + 2); text(String(i + 1), M + 8, y - 8, 8, B); ls.forEach((l, k) => text(l, M + 24, y - 8 - k * 10, 8)); y -= ls.length * 10 + 2 })
+    need(28 + notes.length * 12); y -= 10
+    text('Note:', M + 4, y - 10, 10, B); y -= 16
+    notes.forEach((n, i) => { const ls = wrap(n, F, 9.5, CW - 30); need(ls.length * 12 + 2); text(String(i + 1), M + 8, y - 9, 9.5, B); ls.forEach((l, k) => text(l, M + 24, y - 9 - k * 12, 9.5)); y -= ls.length * 12 + 2 })
   }
 
   // ---------- totals box ----------
-  need(86); y -= 8
+  need(100); y -= 8
   const tx = M + CW * 0.52, tww = CW - (tx - M)
-  const row = (label: string, val: string, bold = false, fill?: any) => { box(tx, y - 18, tww, 18, fill); text(label, tx + 6, y - 12, bold ? 9.5 : 8.5, B); right(val, tx + tww - 6, y - 12, bold ? 10 : 9, bold ? B : F); y -= 18 }
+  const row = (label: string, val: string, bold = false, fill?: any) => { box(tx, y - 21, tww, 21, fill); text(label, tx + 6, y - 14, bold ? 11 : 9.5, B); right(val, tx + tww - 6, y - 14, bold ? 11.5 : 10.5, bold ? B : F); y -= 21 }
   row('Total Taxable Value (INR)  A to C', inr(t.taxable))
   row(`GST Amount @ ${t.rate}%  (extra)`, inr(t.gst))
   row('Grand TOTAL (INR)', inr(t.grand), true, GREY)
   const rem = d.remarks.map((n) => n.trim()).filter(Boolean)
   if (rem.length) {
-    const ry = y + 54
+    const ry = y + 63
     let yy = ry - 4
-    text('Remarks:', M + 4, yy - 6, 8.5, B); yy -= 14
-    rem.forEach((n, i) => { wrap(n, F, 7.5, tx - M - 30).forEach((l, k) => { if (yy > y - 30) { text((k ? '' : String(i + 1) + '  ') + l, M + (k ? 16 : 6), yy - 6, 7.5); yy -= 9 } }) })
+    text('Remarks:', M + 4, yy - 6, 10, B); yy -= 15
+    rem.forEach((n, i) => { wrap(n, F, 9, tx - M - 30).forEach((l, k) => { if (yy > y - 30) { text((k ? '' : String(i + 1) + '  ') + l, M + (k ? 16 : 6), yy - 6, 9); yy -= 11 } }) })
   }
-  y -= 6; text('E.& O.E.', M + 4, y - 8, 8, B); y -= 18
+  y -= 6; text('E.& O.E.', M + 4, y - 9, 9.5, B); y -= 20
 
   // ---------- declaration, bank, signature ----------
   const advPct = /(\d+(?:\.\d+)?)\s*%/.exec(d.payTerms ?? '')?.[1]
-  const decl = DECLARATION.map((l) => (advPct ? l.replace('100% advance payment', `${advPct}% advance payment`) : l)).flatMap((l) => wrap(l, F, 7, CW - 8))
-  need(decl.length * 8.6 + 14 + 120)
-  text('Declaration :', M + 4, y - 8, 8, B); y -= 13
-  decl.forEach((l) => { text(l, M + 4, y - 7, 7); y -= 8.6 })
+  const decl = DECLARATION.map((l) => (advPct ? l.replace('100% advance payment', `${advPct}% advance payment`) : l)).flatMap((l) => wrap(l, F, 8.5, CW - 8))
+  need(decl.length * 10.4 + 16 + 120)
+  text('Declaration :', M + 4, y - 9, 9.5, B); y -= 15
+  decl.forEach((l) => { text(l, M + 4, y - 8, 8.5); y -= 10.4 })
   y -= 8
-  const bh2 = inv ? 104 : 92
+  const bh2 = inv ? 112 : 108
   const split = inv ? 0.5 : 0.55
   box(M, y - bh2, CW, bh2); page.drawLine({ start: { x: M + CW * split, y }, end: { x: M + CW * split, y: y - bh2 }, thickness: 0.6, color: LINE })
   if (inv) {
     text('Our Bank Account details:', M + 6, y - 11, 8.5, B)
-    HDFC.flatMap((l) => wrap(l, F, 7.5, CW * 0.3 - 8)).forEach((l, k) => text(l, M + 6, y - 24 - k * 9.5, 7.5, k === 0 ? B : F))
+    HDFC.flatMap((l, n) => wrap(l, n === 0 ? B : F, 8, CW * 0.3 - 12)).forEach((l, k) => text(l, M + 6, y - 24 - k * 9.8, 8, k === 0 ? B : F))
     // UPI QR in the middle of the left half
     const qx = M + CW * 0.3 + 2, qr = imgs.upi
     page.drawLine({ start: { x: qx, y }, end: { x: qx, y: y - bh2 }, thickness: 0.6, color: LINE })
@@ -260,15 +260,15 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     if (qr) { const qw = 72, qh = (qr.height / qr.width) * qw; page.drawImage(qr, { x: qx + 8, y: y - 16 - qh, width: qw, height: qh }) }
   } else {
     text('Our Bank Account details:', M + 6, y - 11, 8.5, B)
-    BANK.flatMap((l) => wrap(l, F, 7.5, CW * 0.55 - 14)).forEach((l, i) => text(l, M + 6, y - 24 - i * 10, 7.5))
+    BANK.flatMap((l) => wrap(l, F, 8.5, CW * 0.55 - 14)).forEach((l, i) => text(l, M + 6, y - 26 - i * 11, 8.5))
   }
   const sx = M + CW * split
-  text('For  OFORT Technologies', sx + 10, y - 11, 8.5, B)
+  text('For  OFORT Technologies', sx + 10, y - 12, 10, B)
   // Quotation Pvt Ltd carries the round Pvt. Ltd. stamp; Quotation Prop. keeps the old OFORT Technologies stamp
   const st = inv ? imgs.stamp : (imgs.stampPvt ?? imgs.stamp)
-  if (st) { const sw = inv ? 54 : 64; page.drawImage(st, { x: sx + 40, y: y - (inv ? 76 : 80), width: sw, height: (st.height / st.width) * sw }) }
-  text("Receiver's Signatures With Stamp", M + 6, y - bh2 + (inv ? 6 : 6), 7, F)
-  text('Authorised Signatory', sx + CW * (1 - split) - 80, y - bh2 + 6, 7.5, B)
+  if (st) { const sw = inv ? 54 : 64; page.drawImage(st, { x: sx + 40, y: y - (inv ? 80 : 84), width: sw, height: (st.height / st.width) * sw }) }
+  text("Receiver's Signatures With Stamp", M + 6, y - bh2 + 6, 8.5, F)
+  text('Authorised Signatory', M + CW - 8 - B.widthOfTextAtSize('Authorised Signatory', 9), y - bh2 + 6, 9, B)
   y -= bh2
 
   const n = pages.length
