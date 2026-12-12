@@ -1152,7 +1152,7 @@ const HI: Record<string, string> = {
 "Hotel / property name": "होटल / प्रॉपर्टी का नाम",
 "Inquiry attended by": "इन्क्वायरी किसने संभाली",
 "Installation / commissioning (optional)": "इंस्टॉलेशन / कमीशनिंग (ज़रूरी नहीं)",
-"Invoice No. (blank = P.I. number)": "इनवॉइस नं. (खाली = P.I. नंबर)",
+"Invoice No. (blank = the number above)": "इनवॉइस नं. (खाली = P.I. नंबर)",
 "Item name": "आइटम का नाम",
 "List price per piece": "एक पीस की लिस्ट प्राइस",
 "Make a quotation": "कोटेशन बनाएं",
@@ -1181,6 +1181,9 @@ const HI: Record<string, string> = {
 "That inquiry has no products listed. Tick the products and type the quantities.": "इस इन्क्वायरी में कोई प्रोडक्ट नहीं है। प्रोडक्ट टिक करें और संख्या लिखें।",
 "The quotation was made, but it could not be added to the history:": "कोटेशन बन गया, पर इतिहास में नहीं जुड़ सका:",
 "Type the P.I. number.": "P.I. नंबर लिखें।",
+"Type the quotation number.": "कोटेशन नंबर लिखें।",
+"Quotation": "कोटेशन",
+"Proforma Invoice (P.I.)": "प्रोफॉर्मा इनवॉइस (P.I.)",
 "Type the price of one piece": "एक पीस की कीमत लिखें",
 "What is it?": "यह क्या है?",
 "e.g. DTDC": "जैसे DTDC",
@@ -1273,5 +1276,6 @@ const HI: Record<string, string> = {
 "IndiaMART lead (check email)": "IndiaMART लीड (ईमेल देखें)",
 "Could not copy. Please try again.": "कॉपी नहीं हुआ। दोबारा कोशिश करें।"
 ,"(amount not typed)": "(रकम नहीं लिखी)"
+,"Heading of the document (blank = standard)": "दस्तावेज़ का हेडिंग (खाली = स्टैंडर्ड)"
 }
 export default HI

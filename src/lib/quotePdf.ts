@@ -12,6 +12,10 @@ export type QData = {
   notes: string[]; remarks: string[]; gstRate: string
   // 'invoice' = the same document with the old OFORT Technologies header and the HDFC / UPI footer
   format?: 'quotation' | 'invoice'
+  // which document this is: a Quotation (default) or a Proforma Invoice
+  doc?: 'quotation' | 'pi'
+  // text in the blue heading bar; blank = the standard one for the document
+  heading?: string
   inv?: { invoiceNo: string; invoiceDate: string; poNo: string; eway: string; shipDate: string; through: string }
 }
 export const emptyInv = () => ({ invoiceNo: '', invoiceDate: '', poNo: '', eway: '', shipDate: '', through: '' })
@@ -118,7 +122,7 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     const kv = (k: string, v: string, yy: number) => { text(k, mx + 4, yy, 7.5, B); const vx = mx + 4 + B.widthOfTextAtSize(clean(k), 7.5) + 3, vv = clean(v); let fs = 7.5; while (fs > 4.5 && F.widthOfTextAtSize(vv, fs) > mx + MW - 4 - vx) fs -= 0.25; text(vv, vx, yy, fs) }
     kv('Eway Bill No:', i.eway, top - 28); kv('Date:', i.shipDate, top - 46); kv('Through:', i.through, top - 64)
     // right: invoice number / date / PO
-    const rows: [string, string][] = [['Invoice No.', i.invoiceNo || d.piNo], ['Invoice Date', i.invoiceDate || d.date], ['Pur Order No:', i.poNo]]
+    const rows: [string, string][] = [[d.doc === 'pi' ? 'Invoice No.' : 'Quotation No.', i.invoiceNo || d.piNo], [d.doc === 'pi' ? 'Invoice Date' : 'Quotation Date', i.invoiceDate || d.date], ['Pur Order No:', i.poNo]]
     const rh = H1 / 3, lw2 = RW * 0.42
     rows.forEach(([k, v], n) => {
       const yy = top - n * rh
@@ -136,11 +140,11 @@ export async function makeQuotePdf(d: QData, imgBytes: Record<string, Uint8Array
     page.drawRectangle({ x: rx, y: top - HH, width: RW, height: H2, borderColor: LINE, borderWidth: 0.6 })
     text('Our GST No.', rx + 5, top - H1 - 15, 7.6, B); text('07AGDPM1434B2ZZ', rx + 5, top - H1 - 28, 7.4, B)
     y -= HH + 6
-    box(M, y - 26, CW, 26, NAVY); text('Proforma Invoice', M + 12, y - 18, 16, B, rgb(1, 1, 1)); y -= 26
+    box(M, y - 26, CW, 26, NAVY); text(clean(d.heading?.trim() || (d.doc === 'pi' ? 'Proforma Invoice' : 'Quotation')), M + 12, y - 18, 16, B, rgb(1, 1, 1)); y -= 26
   } else {
     if (lh) { const w = CW, h = (lh.height / lh.width) * w; page.drawImage(lh, { x: M, y: y - h, width: w, height: h }); y -= h + 6 }
-    box(M, y - 26, CW, 26, NAVY); text('Hotel Lock Offer', M + 12, y - 18, 16, B, rgb(1, 1, 1))
-    const pi = `P.I. NO.  ${clean(d.piNo)}      DATE  ${clean(d.date)}`
+    box(M, y - 26, CW, 26, NAVY); text(clean(d.heading?.trim() || (d.doc === 'pi' ? 'Proforma Invoice' : 'Hotel Lock Offer')), M + 12, y - 18, 16, B, rgb(1, 1, 1))
+    const pi = `${d.doc === 'pi' ? 'P.I. NO.' : 'QUOTATION NO.'}  ${clean(d.piNo)}      DATE  ${clean(d.date)}`
     page.drawText(pi, { x: M + CW - 10 - B.widthOfTextAtSize(pi, 9), y: y - 17, size: 9, font: B, color: rgb(1, 1, 1) }); y -= 26
   }
 

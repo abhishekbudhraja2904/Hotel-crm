@@ -39,7 +39,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   const [d, setD] = useState<QData & { dateIso: string; inquiry: string }>(() => ({
     piNo: '', date: '', dateIso: isoDate(), inquiry: '', property: '', city: '', custName: '', address: '', gstn: '', contact: '', email: '',
     attendedBy: me.employee_name ?? '', attendedPhone: keep('phone', ''), payTerms: tpl.payTerms,
-    items: tpl.items.map((i) => ({ ...i })), install: tpl.install.map((r) => ({ ...r })), freight: tpl.freight.map((r) => ({ ...r })), notes: [...tpl.notes], remarks: [...tpl.remarks], gstRate: tpl.gstRate, format: 'quotation', inv: emptyInv(),
+    items: tpl.items.map((i) => ({ ...i })), install: tpl.install.map((r) => ({ ...r })), freight: tpl.freight.map((r) => ({ ...r })), notes: [...tpl.notes], remarks: [...tpl.remarks], gstRate: tpl.gstRate, format: 'quotation', doc: 'quotation', heading: '', inv: emptyInv(),
   }))
   const [open, setOpen] = useState<string>(''), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }))
@@ -51,13 +51,25 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
     const { data } = await supabase.from('inquiries').select('id,inquiry_number,sales_stage,customers(customer_name,phone_number,city)').order('created_at', { ascending: false }).limit(300)
     return (data ?? []) as any[] } })
 
-  // next PI number = last one made + 1
+  // next number = last one of this kind (Quotation QT/M..., Proforma Invoice PI/M...) + 1
+  const prefixOf = (doc: string) => (doc === 'pi' ? 'PI/M' : 'QT/M')
+  const nextNo = (doc: string) => {
+    const pre = prefixOf(doc)
+    const nums = (hist.data ?? []).filter((r) => (r.pi_no ?? '').startsWith(pre)).map((r) => /^(.*?)(\d+)\s*$/.exec(r.pi_no ?? '')).filter(Boolean) as RegExpExecArray[]
+    const best = nums.sort((a, b) => Number(b[2]) - Number(a[2]))[0]
+    return best ? best[1] + String(Number(best[2]) + 1) : pre
+  }
   useEffect(() => {
     if (d.piNo || !hist.data) return
-    const nums = hist.data.map((r) => /^(.*?)(\d+)\s*$/.exec(r.pi_no ?? '')).filter(Boolean) as RegExpExecArray[]
-    const best = nums.sort((a, b) => Number(b[2]) - Number(a[2]))[0]
-    set({ piNo: best ? best[1] + String(Number(best[2]) + 1) : 'PI/M' })
+    set({ piNo: nextNo(d.doc ?? 'quotation') })
   }, [hist.data]) // eslint-disable-line
+  function pickDoc(doc: 'quotation' | 'pi') {
+    const old = d.doc ?? 'quotation'
+    // swap the number only if it is still the automatic one (nobody typed over it)
+    const untouched = !d.piNo || d.piNo === nextNo(old) || d.piNo === prefixOf(old)
+    set({ doc, ...(untouched ? { piNo: nextNo(doc) } : {}) })
+  }
+  const isPi = d.doc === 'pi'
 
   const t = useMemo(() => totals(d), [d])
   const upItem = (id: string, p: Partial<QItem>) => setD((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))
@@ -100,7 +112,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   }
 
   function check(): string {
-    if (!d.piNo.trim()) return 'Type the P.I. number.'
+    if (!d.piNo.trim()) return isPi ? 'Type the P.I. number.' : 'Type the quotation number.'
     if (!d.custName.trim()) return 'Type the customer name.'
     const on = d.items.filter((i) => i.on)
     if (!on.length) return 'Switch on at least one item.'
@@ -122,7 +134,7 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
   async function record() {
     const on = d.items.filter((i) => i.on)
     const summary = on.map((i) => `${num(i.qty)} × ${i.name}`).join(', ')
-    const details = { custName: d.custName, address: d.address, gstn: d.gstn, contact: d.contact, email: d.email, property: d.property, city: d.city, items: d.items.map(({ list, special, ...rest }) => rest) }
+    const details = { doc: d.doc ?? 'quotation', custName: d.custName, address: d.address, gstn: d.gstn, contact: d.contact, email: d.email, property: d.property, city: d.city, items: d.items.map(({ list, special, ...rest }) => rest) }
     const { error } = await supabase.rpc('save_quote_history', { p_pi: d.piNo, p_date: d.dateIso, p_customer: d.custName, p_property: d.property || null, p_city: d.city || null, p_inquiry: d.inquiry || null, p_summary: summary, p_details: details })
     if (error) setMsg('The quotation was made, but it could not be added to the history: ' + error.message); else qc.invalidateQueries({ queryKey: ['quote-maker-history'] })
   }
@@ -150,6 +162,10 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
     <section>
       <h3>Quote maker</h3>
       <div className="bar" style={{ marginTop: 4, marginBottom: 8 }}>
+        <button type="button" className={!isPi ? 'primary' : ''} onClick={() => pickDoc('quotation')}>Quotation</button>
+        <button type="button" className={isPi ? 'primary' : ''} onClick={() => pickDoc('pi')}>Proforma Invoice (P.I.)</button>
+      </div>
+      <div className="bar" style={{ marginTop: 0, marginBottom: 8 }}>
         <button type="button" className={d.format !== 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'quotation' })}>Quotation Pvt Ltd</button>
         <button type="button" className={d.format === 'invoice' ? 'primary' : ''} onClick={() => set({ format: 'invoice' })}>Quotation Prop.</button>
       </div>
@@ -166,11 +182,12 @@ function Maker({ me, tpl }: { me: any; tpl: QTemplate }) {
         {!more && <button type="button" className="link" onClick={() => setMore(true)}>+ Email / GSTN</button>}
       </div>
 
-      <div className="card"><b>{d.format === 'invoice' ? 'Quotation Prop.' : 'Quotation Pvt Ltd'}</b>
-        {field('P.I. number', 'piNo', 'PI/M9203')}
+      <div className="card"><b>{isPi ? 'Proforma Invoice' : 'Quotation'} · {d.format === 'invoice' ? 'Prop.' : 'Pvt Ltd'}</b>
+        {field(isPi ? 'P.I. number' : 'Quotation number', 'piNo', isPi ? 'PI/M9203' : 'QT/M9203')}
+        <label>Heading of the document (blank = standard)<input value={d.heading ?? ''} onChange={(e) => set({ heading: e.target.value })} placeholder={isPi ? 'Proforma Invoice' : d.format === 'invoice' ? 'Quotation' : 'Hotel Lock Offer'} /></label>
         <label>Date<input type="date" value={d.dateIso} onChange={(e) => set({ dateIso: e.target.value })} /></label>
         {d.format === 'invoice' && <>
-          <label>Invoice No. (blank = P.I. number)<input value={d.inv?.invoiceNo ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), invoiceNo: e.target.value } })} placeholder="OF/2026-27/3266" /></label>
+          <label>Invoice No. (blank = the number above)<input value={d.inv?.invoiceNo ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), invoiceNo: e.target.value } })} placeholder="OF/2026-27/3266" /></label>
           <label>Pur Order No.<input value={d.inv?.poNo ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), poNo: e.target.value } })} placeholder="e.g. Telephonic" /></label>
           <label>Eway Bill No.<input value={d.inv?.eway ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), eway: e.target.value } })} /></label>
           <label>Shipment date<input value={d.inv?.shipDate ?? ''} onChange={(e) => set({ inv: { ...(d.inv ?? emptyInv()), shipDate: e.target.value } })} placeholder="12/11/2026" /></label>
