@@ -1279,5 +1279,13 @@ const HI: Record<string, string> = {
 ,"Heading of the document (blank = standard)": "दस्तावेज़ का हेडिंग (खाली = स्टैंडर्ड)"
 ,"Wording on the quotation (one line per row, you can change it)": "कोटेशन पर लिखा शब्द (हर लाइन अलग, आप बदल सकते हैं)"
 ,"Edit name / HSN / note": "नाम / HSN / नोट बदलें"
+,"Room number *": "कमरा नंबर *"
+,"e.g. 101, 102": "जैसे 101, 102"
+,"Room number(s) *": "कमरा नंबर *"
+,"e.g. 101, 102, 205": "जैसे 101, 102, 205"
+,"Download PDF again": "PDF दोबारा डाउनलोड करें"
+,"Filled from the earlier estimate. Check the room numbers and prices, then download.": "पिछले अनुमान से भरा गया। कमरा नंबर और कीमतें जाँचें, फिर डाउनलोड करें।"
+,"No estimate made yet. Each estimate you download or share is kept here.": "अभी कोई अनुमान नहीं बना। जो अनुमान आप डाउनलोड या शेयर करेंगे वह यहाँ रहेगा।"
+,"Tap + on each part that is needed. The total is only an estimate. Type the room number(s) for every part you choose.": "जो पार्ट चाहिए उस पर + दबाएं। कुल सिर्फ अनुमान है। हर चुने पार्ट के कमरा नंबर लिखें।"
 }
 export default HI
