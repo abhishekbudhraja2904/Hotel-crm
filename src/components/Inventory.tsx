@@ -19,7 +19,7 @@ const n = (x: any) => Number(x ?? 0).toLocaleString('en-IN')
 export default function Inventory({ me, start = '' }: { me: any; start?: string }) {
   const qc = useQueryClient(), isAdmin = me.role === 'admin', [msg, setMsg] = useState('')
   const [modal, setModal] = useState<'' | 'receive' | 'keeper'>(''), [fix, setFix] = useState<any>(null), [recvId, setRecvId] = useState('')
-  const [openId, setOpenId] = useState(''), [showMoves, setShowMoves] = useState(false), [view, setView] = useState<'prod' | 'pack'>(start === 'pack' ? 'pack' : 'prod'), [sub, setSub] = useState<'prod' | 'spare'>('prod')
+  const [openId, setOpenId] = useState(''), [showMoves, setShowMoves] = useState(false), [view, setView] = useState<'prod' | 'pack'>(start === 'pack' || me.role === 'trainee' ? 'pack' : 'prod'), [sub, setSub] = useState<'prod' | 'spare'>('prod')
   const refresh = () => { qc.invalidateQueries({ queryKey: ['inventory'] }); qc.invalidateQueries({ queryKey: ['inquiries'] }); qc.invalidateQueries({ queryKey: ['lowstock'] }); qc.invalidateQueries({ queryKey: ['dispatch'] }); qc.invalidateQueries({ queryKey: ['spares'] }) }
   // Left / Right handle versions: which locks already have them
   const handles = useQuery({ queryKey: ['inventory', 'handles'], queryFn: async () => ((await supabase.from('products').select('id,handle_of,handle').not('handle_of', 'is', null)).data ?? []) as any[] })
@@ -44,7 +44,7 @@ export default function Inventory({ me, start = '' }: { me: any; start?: string 
   const toggle = <div className="bar"><button className={view === 'prod' ? 'primary' : ''} onClick={() => setView('prod')}>In store</button><button className={view === 'pack' ? 'primary' : ''} onClick={() => setView('pack')}>Packing{queue.data?.length ? ` (${queue.data.length})` : ''}</button></div>
   return (
     <section>
-      {toggle}
+      {me.role !== 'trainee' && toggle}
       {msg && <p className="msg">{msg}</p>}
       {view === 'prod' && <div className="bar" style={{ margin: '4px 0' }}>{canEdit && sub === 'prod' && <button className="primary go" onClick={() => setModal('receive')}>+ Stock came in</button>}<button className={sub === 'prod' ? 'primary' : ''} onClick={() => setSub('prod')}>Products</button><button className={sub === 'spare' ? 'primary' : ''} onClick={() => setSub('spare')}>Spare parts</button></div>}
       {view === 'prod' && sub === 'spare' && <Spares me={me} />}

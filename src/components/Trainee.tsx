@@ -38,7 +38,7 @@ export function TraineeLogs() {
   const [day, setDay] = useState(isoDate())
   const q = useQuery({ queryKey: ['trainee-logs-admin', day], queryFn: async () => {
     const [emps, logs] = await Promise.all([
-      supabase.from('employees').select('id,employee_name').eq('role', 'trainee').eq('active', true).order('employee_name'),
+      supabase.from('employees').select('id,employee_name,trainee_kind').eq('role', 'trainee').eq('active', true).order('employee_name'),
       supabase.from('trainee_logs').select('id,employee_id,done_today,next_up,updated_at').eq('log_date', day)])
     if (emps.error) throw emps.error; if (logs.error) throw logs.error
     return { emps: emps.data ?? [], logs: logs.data ?? [] } } })
@@ -46,10 +46,10 @@ export function TraineeLogs() {
     <h3>Trainee daily logs</h3>
     <label>Day<DateField value={day} onChange={setDay} ariaLabel="Day" /></label>
     {q.isLoading && <p className="empty">Loading…</p>}
-    {q.data && !q.data.emps.length && <p className="empty">No trainees yet. In Team, add an employee and choose the Trainee role (or use Change role).</p>}
+    {q.data && !q.data.emps.length && <p className="empty">No trainees yet. In Team, add an employee and choose Service trainee or Sales trainee (or use Change role).</p>}
     {q.data?.emps.map((e: any) => { const l: any = q.data.logs.find((x: any) => x.employee_id === e.id)
       return <div className={l ? 'card' : 'warnbox'} key={e.id}>
-        <div className="row"><b>{e.employee_name}</b><span className={`pill${l ? '' : ' Medium'}`}>{l ? 'Filled' : 'Not filled'}</span></div>
+        <div className="row"><b>{e.employee_name}{e.trainee_kind ? <span className="muted"> · {e.trainee_kind} trainee</span> : null}</b><span className={`pill${l ? '' : ' Medium'}`}>{l ? 'Filled' : 'Not filled'}</span></div>
         {l ? <><div className="muted"><b>Done today:</b> {l.done_today}</div><div className="muted"><b>Next:</b> {l.next_up}</div><div className="muted">Saved {fmtDateTime(l.updated_at)}</div></> : <div className="muted">Nothing saved for {fmtDate(day)}.</div>}
       </div> })}
   </section>

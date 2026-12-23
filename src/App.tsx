@@ -79,7 +79,7 @@ function Shell({ session }: { session: any }) {
   if (!me || !me.active) return <div className="card login"><p>Your account isn't linked to an active employee profile. Ask the administrator.</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div>
   // Who sees which menu items: technicians (role 'service') get only Inventory, Clock and Settings; sales get no Inventory or Team; admin gets everything.
   const items: string[][] = me.role === 'trainee'
-    ? [['tlog', 'My day'], ['time', 'Clock'], ['set', 'Settings']]
+    ? [['tlog', 'My day'], ['inv', 'Packing'], ['time', 'Clock'], ['set', 'Settings']]
     : me.role === 'service'
     ? [['after', 'Jobs'], ['conv', 'Conveyance'], ['qm', 'Parts estimate'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
     : me.role === 'service_admin'
