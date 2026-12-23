@@ -104,7 +104,7 @@ export default function Conveyance({ me }: { me: any }) {
   return <section>
     <h3>{isAdmin ? 'Conveyance and expense claims' : 'My conveyance and expenses'}</h3>
     {!isAdmin && <p className="muted" style={{ margin: 0 }}>Conveyance is claimed while you update a job: after you write what work was done, add where you travelled and the amount. This list shows what happened to each claim.</p>}
-    {!isAdmin && me.role === 'service' && <PhotoClaim me={me} done={refresh} />}
+    {!isAdmin && (me.role === 'service' || (me.role === 'trainee' && me.trainee_kind !== 'sales')) && <PhotoClaim me={me} done={refresh} />}
     {!isAdmin && (adding
       ? <form className="card" onSubmit={addOther}><b>Other expense (not for a job)</b>
           <label>Date<input type="date" value={eday} max={isoDate()} onChange={(e) => setEday(e.target.value)} /></label>
