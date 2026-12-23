@@ -14,7 +14,7 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
   const bal = useQuery({ queryKey: ['dispatch', 'bal', inquiry.id], queryFn: async () => { const { data, error } = await supabase.rpc('order_balance', { p_inq: inquiry.id }); if (error) throw error; return data as any[] } })
   const parts = useQuery({ queryKey: ['dispatch', 'parts', inquiry.id], queryFn: async () => {
     const { data, error } = await supabase.from('dispatch_parts').select('id,part_no,status,ready_at,sent_at,docket_no,courier_name,docket_at,dispatch_part_items(id,product_name,quantity,unit)').eq('inquiry_id', inquiry.id).order('part_no'); if (error) throw error; return data as any[] } })
-  const pk = useQuery({ queryKey: ['dispatch', 'pk', inquiry.id], queryFn: async () => (await supabase.from('inquiries').select('packing_no,packing_year,packer_id,packed_at,pack_remind_hours').eq('id', inquiry.id).maybeSingle()).data })
+  const pk = useQuery({ queryKey: ['dispatch', 'pk', inquiry.id], queryFn: async () => (await supabase.from('inquiries').select('packing_no,packing_year,packer_id,packer2_id,packed_at,pack_remind_hours').eq('id', inquiry.id).maybeSingle()).data })
   const wl = useWorkload()
   const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).in('role', ['service', 'trainee']).order('employee_name')).data ?? [] })
   const settings = useSettings(), [rem2, setRem2] = useState<string | null>(null)
@@ -39,7 +39,7 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
     if (why === null) return
     const { error } = await supabase.rpc('cancel_packing', { p_inq: inquiry.id, p_reason: why }); setMsg(error ? error.message : 'Packing cancelled. You can assign it again when ready.'); refresh()
   }
-  async function setPacker(id: string) { const { error } = await supabase.rpc('assign_packer', { p_inq: inquiry.id, p_emp: id || null }); setMsg(error ? error.message : ''); qc.invalidateQueries({ queryKey: ['dispatch'] }) }
+  async function setPacker(id: string, id2?: string) { const { error } = await supabase.rpc('assign_packer', { p_inq: inquiry.id, p_emp: id || null, p_emp2: id ? (id2 ?? pk.data?.packer2_id ?? null) : null }); setMsg(error ? error.message : ''); qc.invalidateQueries({ queryKey: ['dispatch'] }) }
   async function packDone() { if (!confirm(`Packing no. ${pk.data?.packing_no ?? ''} is fully packed?`)) return; const { error } = await supabase.rpc('mark_packing_done', { p_inq: inquiry.id }); setMsg(error ? error.message : 'Packing done.'); refresh() }
   const refresh = () => { qc.invalidateQueries({ queryKey: ['dispatch'] }); qc.invalidateQueries({ queryKey: ['inquiries'] }); qc.invalidateQueries({ queryKey: ['inventory'] }) }
   const rem = (bal.data ?? []).filter((b) => Number(b.remaining) > 0)
@@ -72,11 +72,12 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
       <WhoFor inquiry={inquiry} />
       {pk.data?.packing_no ? <div><div className="muted">Packing number for this whole order</div><div className="pack-big">{pk.data.packing_no}</div></div> : <p className="muted">No packing number yet.</p>}
       {allSent && <div className="okbox">✓ Whole order dispatched</div>}
-      {canAct && !allSent && <label>Packing assigned to<Sel value={pk.data?.packer_id ?? ''} onChange={(e) => setPacker(e.target.value)}><option value="">Not assigned</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</Sel></label>}
+      {canAct && !allSent && <label>Packing assigned to<Sel value={pk.data?.packer_id ?? ''} onChange={(e) => setPacker(e.target.value, pk.data?.packer2_id === e.target.value ? '' : undefined)}><option value="">Not assigned</option><option value={me.id}>🙋 Myself (self packing)</option>{techs.data?.map((t: any) => <option key={t.id} value={t.id}>{wl(t.id, t.employee_name)}</option>)}</Sel></label>}
+      {canAct && !allSent && pk.data?.packer_id && <label>Second packer (optional)<Sel value={pk.data?.packer2_id ?? ''} onChange={(e) => setPacker(pk.data.packer_id, e.target.value)}><option value="">No second packer</option>{[{ id: me.id, employee_name: '🙋 Myself' }, ...(techs.data ?? [])].filter((t: any) => t.id !== pk.data?.packer_id).map((t: any) => <option key={t.id} value={t.id}>{t.id === me.id ? t.employee_name : wl(t.id, t.employee_name)}</option>)}</Sel></label>}
       {msg && <div className="warnbox" style={{ fontWeight: 600 }}>{msg}{/Left \/ Right/.test(msg) && <div className="muted" style={{ fontWeight: 400 }}>Open Inventory → Packing, find this order and use “Left / Right” to say how many of each handle, then assign packing again.</div>}</div>}
       {canAct && !allSent && pk.data?.packer_id && (pk.data.packed_at
         ? <div className="okbox">Packing done · {fmtDateTime(pk.data.packed_at)}</div>
-        : pk.data.packer_id === me.id ? <button className="primary bigbtn go" onClick={packDone}>✅ Packing done (I packed it)</button>
+        : (pk.data.packer_id === me.id || pk.data.packer2_id === me.id) ? <button className="primary bigbtn go" onClick={packDone}>✅ Packing done (I packed it)</button>
         : <div className="bar"><label style={{ flex: 1 }}>Remind every (hours, until packing is done)<input type="number" min="0.5" max="72" step="0.5" value={rem2 ?? String(pk.data.pack_remind_hours ?? settings.packReminderHours)} onChange={(e) => setRem2(e.target.value)} /></label><button onClick={saveRemind}>Save</button></div>)}
       {canAct && !allSent && (pk.data?.packer_id || (parts.data ?? []).some((p: any) => p.status === 'ready')) && <div><button className="link" style={{ color: '#9b3b30' }} onClick={cancelPacking}>Cancel packing (made a mistake)</button></div>}
       {isAdm && !ep && <div><button className="link" onClick={() => setEp({ packer: pk.data?.packer_id ?? '', packed: !!pk.data?.packed_at, at: localIso(pk.data?.packed_at) })}>✏️ Edit packing (admin)</button></div>}

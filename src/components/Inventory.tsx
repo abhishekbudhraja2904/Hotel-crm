@@ -62,7 +62,7 @@ export default function Inventory({ me, start = '' }: { me: any; start?: string 
       {view === 'pack' && <>
       <h3>Orders to pack and collect ({queue.data?.length ?? 0})</h3>
       {queue.data && !queue.data.length && <p className="empty">Nothing is assigned to you right now.</p>}
-      {mineFirst(queue.data, (r: any) => isMine(me, r.packer_id)).map((r: any) => { const col = r.state === 'collect', mine = isMine(me, r.packer_id) && !r.packed_at; return (
+      {mineFirst(queue.data, (r: any) => isMine(me, r.packer_id) || isMine(me, r.packer2_id)).map((r: any) => { const col = r.state === 'collect', mine = (isMine(me, r.packer_id) || isMine(me, r.packer2_id)) && !r.packed_at; return (
         <div className={`card${mineCls(mine)}`} key={r.inquiry_id} style={{ borderLeftColor: col ? '#3f6b4a' : '#8A6F52', ...ageLook(r.since).style }}>
           <div className="row"><span className="muted">Packing number</span><span className={`pill${col ? '' : ' Medium'}`}>{col ? 'COLLECT' : 'PACK'}</span></div>
           <MineTag mine={mine} />
@@ -74,7 +74,7 @@ export default function Inventory({ me, start = '' }: { me: any; start?: string 
           <div className="barwrap"><div className={`paybar${Number(r.paid_pct) >= 100 ? ' full' : ''}`}><i style={{ width: `${Math.min(100, Number(r.paid_pct) || 0)}%` }} /></div>
             <div className="barnote">{Number(r.paid_pct) >= 100 ? 'Payment received in full' : 'Payment not complete yet'}</div></div>
           <AgeTag since={r.since} />
-          <div className="muted">Assigned by {r.assigned_by ?? '—'}{r.packer ? ` · Packing: ${r.packer}` : ''}</div>
+          <div className="muted">Assigned by {r.assigned_by ?? '—'}{r.packer ? ` · Packing: ${r.packer}${r.packer2 ? ' + ' + r.packer2 : ''}` : ''}</div>
           {r.packed_at
             ? <div className="okbox">Packing done · {fmtDateTime(r.packed_at)}</div>
             : <div className="bar"><button className="primary bigbtn go" onClick={() => packDone(r)}>Packing done</button><span className="muted">Reminders every {n(r.remind_hours)} h until you tap this</span></div>}
