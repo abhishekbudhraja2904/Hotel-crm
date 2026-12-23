@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Sel from './Sel'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import EmployeeWork from './EmployeeWork'
 const ROLE_NAME: Record<string, string> = { sales: 'Sales executive', service: 'Installation / service', service_admin: 'Service admin (view only)', trainee_service: 'Service trainee (daily log + packing)', trainee_sales: 'Sales trainee (sales screens, daily log, packing)' }
 export default function Team() {
   const [del, setDel] = useState<any>(null), [pw, setPw] = useState(''), [dbusy, setDbusy] = useState(false), [derr, setDerr] = useState('')
@@ -18,7 +19,7 @@ export default function Team() {
     setBusy(false)
     setF({ name: '', email: '', password: '', role: 'sales' }); qc.invalidateQueries({ queryKey: ['employees'] }); setMsg('Employee added. Share their email and password with them.')
   }
-  const [rc, setRc] = useState<any>(null), [rcRole, setRcRole] = useState('service'), [rcBusy, setRcBusy] = useState(false)
+  const [rc, setRc] = useState<any>(null), [wv, setWv] = useState<any>(null), [rcRole, setRcRole] = useState('service'), [rcBusy, setRcBusy] = useState(false)
   async function changeRole(e: React.FormEvent) {
     e.preventDefault(); setRcBusy(true)
     const { error } = rcRole.startsWith('trainee_') ? await supabase.rpc('set_trainee_kind', { emp: rc.id, p_kind: rcRole.slice(8) }) : await supabase.from('employees').update({ role: rcRole, trainee_kind: null }).eq('id', rc.id)
@@ -58,7 +59,8 @@ export default function Team() {
   return (
     <section>
       {data.map((r: any) => <div className="card" key={r.id}><div className="row"><b>{r.employee_name}</b><span className="pill">{r.trainee_kind ? `${r.trainee_kind} trainee` : r.role}</span></div>
-        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar"><button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" onClick={() => { setRs(r); setRnew(''); setRown(''); setRerr('') }}>Reset password</button>{r.role !== 'admin' && <button className="link" onClick={() => { setRc(r); setRcRole(r.role === 'sales' ? 'service' : 'sales') }}>Change role</button>}<button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
+        <div className="muted">{r.email} · {r.active ? 'Active' : 'Deactivated'}</div><div className="muted">WhatsApp: {r.phone || 'not set'}</div><div className="bar">{r.role !== 'admin' && <button className="primary" onClick={() => setWv(r)}>👁 See their work</button>}<button className="link" onClick={() => setPhone(r)}>{r.phone ? 'Change WhatsApp' : 'Add WhatsApp'}</button><button className="link" onClick={() => toggle(r)}>{r.active ? 'Deactivate' : 'Reactivate'}</button><button className="link" onClick={() => { setRs(r); setRnew(''); setRown(''); setRerr('') }}>Reset password</button>{r.role !== 'admin' && <button className="link" onClick={() => { setRc(r); setRcRole(r.role === 'sales' ? 'service' : 'sales') }}>Change role</button>}<button className="link" style={{ color: '#9b3b30' }} onClick={() => { setDel(r); setPw(''); setDerr('') }}>Delete</button></div></div>)}
+      {wv && <EmployeeWork emp={wv} onClose={() => setWv(null)} />}
       {rs && <div className="modal"><form className="card" onSubmit={resetPw}><h3 style={{ margin: 0 }}>New password for {rs.employee_name}</h3>
         <p className="muted" style={{ margin: 0 }}>Type the new password and tell {rs.employee_name} what it is. They can sign in with it straight away.</p>
         <label>New password (at least 8 characters)<input required minLength={8} type="text" autoComplete="off" value={rnew} onChange={(e) => setRnew(e.target.value)} /></label>
