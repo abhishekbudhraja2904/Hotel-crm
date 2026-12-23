@@ -13,7 +13,7 @@ export default function Team() {
   async function add(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg('')
     const kind = f.role.startsWith('trainee_') ? f.role.slice(8) : ''
-    const { data: res, error } = await supabase.functions.invoke(import.meta.env.VITE_EMPLOYEE_FUNCTION || 'create-employee', { body: kind ? { ...f, role: kind === 'sales' ? 'sales' : 'trainee' } : f })
+    const { data: res, error } = await supabase.functions.invoke(import.meta.env.VITE_EMPLOYEE_FUNCTION || 'create-employee', { body: kind ? { ...f, role: kind === 'sales' ? 'sales' : 'service' } : f })
     if (error || res?.error) { setBusy(false); return setMsg(res?.error || error!.message) }
     if (kind) { const { data: ne } = await supabase.from('employees').select('id').eq('email', f.email.trim().toLowerCase()).maybeSingle(); const r2 = ne ? await supabase.rpc('set_trainee_kind', { emp: ne.id, p_kind: kind }) : null; if (r2?.error) { setBusy(false); return setMsg('Employee added, but the trainee category was not saved: ' + r2.error.message) } }
     setBusy(false)
