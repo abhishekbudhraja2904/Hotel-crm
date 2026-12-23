@@ -752,6 +752,7 @@ const HI: Record<string, string> = {
 "Customer app": "कस्टमर ऐप",
 "Conveyance": "कन्वेयंस",
 "My day": "मेरा दिन",
+"My packing": "मेरी पैकिंग",
 "Parts estimate": "पार्ट्स का अनुमान",
 "Quote maker": "कोटेशन बनाएं",
 "Targets": "टारगेट",

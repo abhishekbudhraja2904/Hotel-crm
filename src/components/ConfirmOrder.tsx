@@ -18,7 +18,7 @@ export default function ConfirmOrder({ inquiry, onConfirm, onClose }: { inquiry:
   const vers = useQuery({ queryKey: ['confirm-handles'], queryFn: async () => ((await supabase.from('products').select('id,handle_of').not('handle_of', 'is', null)).data ?? []) as any[] })
   const stock = useQuery({ queryKey: ['inventory', 'overview'], queryFn: async () => { const { data } = await supabase.rpc('stock_overview'); return (data ?? []) as any[] } })
   const wl = useWorkload()
-  const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).in('role', ['service', 'trainee']).order('employee_name')).data ?? [] })
+  const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).or('role.in.(service,trainee),trainee_kind.not.is.null').order('employee_name')).data ?? [] })
   async function assign() {
     if (!packer) return setErr('Choose who will collect and pack this order.')
     const { error } = await supabase.rpc('assign_packer', { p_inq: inquiry.id, p_emp: packer, p_emp2: packer2 || null })

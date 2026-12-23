@@ -38,7 +38,7 @@ export function TraineeLogs() {
   const [day, setDay] = useState(isoDate())
   const q = useQuery({ queryKey: ['trainee-logs-admin', day], queryFn: async () => {
     const [emps, logs] = await Promise.all([
-      supabase.from('employees').select('id,employee_name,trainee_kind').eq('role', 'trainee').eq('active', true).order('employee_name'),
+      supabase.from('employees').select('id,employee_name,trainee_kind').not('trainee_kind', 'is', null).eq('active', true).order('employee_name'),
       supabase.from('trainee_logs').select('id,employee_id,done_today,next_up,updated_at').eq('log_date', day)])
     if (emps.error) throw emps.error; if (logs.error) throw logs.error
     return { emps: emps.data ?? [], logs: logs.data ?? [] } } })

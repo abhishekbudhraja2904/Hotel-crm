@@ -67,7 +67,7 @@ function Shell({ session }: { session: any }) {
   }
   const canInv = useQuery({ queryKey: ['inventory', 'can'], enabled: !!me?.active, queryFn: async () => !!(await supabase.rpc('can_update_inventory')).data })
   // Opening a notification (from the bell, the pop-up, or a tap on the phone notification) goes to the section it is about.
-  const openNote = (n: { kind?: string; title?: string }) => { setInqFilter(''); setTab(notifyTab(n.kind, n.title, me?.role) as any); setMenu(false); window.scrollTo(0, 0) }
+  const openNote = (n: { kind?: string; title?: string }) => { setInqFilter(''); setTab(notifyTab(n.kind, n.title, me?.role === 'sales' && me?.trainee_kind ? 'sales_trainee' : me?.role) as any); setMenu(false); window.scrollTo(0, 0) }
   const noteRef = useRef(openNote); noteRef.current = openNote
   useEffect(() => {
     const fromUrl = () => { const q = new URLSearchParams(location.search).get('open'); if (!q) return; try { noteRef.current(JSON.parse(q)) } catch { /* ignore a bad link */ } history.replaceState(null, '', location.pathname) }
@@ -84,7 +84,7 @@ function Shell({ session }: { session: any }) {
     ? [['after', 'Jobs'], ['conv', 'Conveyance'], ['qm', 'Parts estimate'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
     : me.role === 'service_admin'
     ? [['svc', 'Service team'], ['after', 'Give work'], ['qm', 'Parts estimate'], ['inv', 'Inventory'], ['time', 'Clock'], ['set', 'Settings']]
-    : [['dash', 'Dashboard'], ['inq', 'Inquiries'], ['quo', 'Quotations'], ...(me.role === 'admin' || me.role === 'sales' ? [['tgt', 'Targets']] : []), ...(me.role === 'admin' || me.role === 'sales' ? [['qm', 'Quote maker']] : []), ['after', 'After-sales'], ...(me.role === 'sales' && !canInv.data ? [['pack', 'Packing']] : []), ...(me.role === 'admin' ? [['svc', 'Service team'], ['conv', 'Conveyance']] : []), ['time', 'Clock'], ...(me.role === 'admin' ? [['inv', 'Inventory'], ['ins', 'Insights'], ['tlogs', 'Trainee logs'], ['team', 'Team'], ['cust', 'Customer app']] : canInv.data ? [['inv', 'Inventory']] : []), ['set', 'Settings']]
+    : [['dash', 'Dashboard'], ['inq', 'Inquiries'], ['quo', 'Quotations'], ...(me.role === 'admin' || me.role === 'sales' ? [['tgt', 'Targets']] : []), ...(me.role === 'admin' || (me.role === 'sales' && !me.trainee_kind) ? [['qm', 'Quote maker']] : []), ['after', 'After-sales'], ...(me.role === 'sales' && !canInv.data ? [['pack', 'Packing']] : []), ...(me.role === 'sales' && me.trainee_kind && !canInv.data ? [['inv', 'My packing']] : []), ...(me.role === 'sales' && me.trainee_kind ? [['tlog', 'My day']] : []), ...(me.role === 'admin' ? [['svc', 'Service team'], ['conv', 'Conveyance']] : []), ['time', 'Clock'], ...(me.role === 'admin' ? [['inv', 'Inventory'], ['ins', 'Insights'], ['tlogs', 'Trainee logs'], ['team', 'Team'], ['cust', 'Customer app']] : canInv.data ? [['inv', 'Inventory']] : []), ['set', 'Settings']]
   const cur = items.some(([k]) => k === (tab === 'fu' ? 'inq' : tab)) ? (tab === 'fu' ? 'inq' : tab) : items[0][0] // a technician opens straight on Jobs
   if (manual && cs.data && !cs.data.clocked_in && !unlocked) return <ClockGate me={me} status={cs.data} />
   const locked = manual && cs.data && !cs.data.clocked_in

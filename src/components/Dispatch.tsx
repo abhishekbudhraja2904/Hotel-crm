@@ -16,7 +16,7 @@ export default function Dispatch({ me, inquiry, onClose }: { me: any; inquiry: a
     const { data, error } = await supabase.from('dispatch_parts').select('id,part_no,status,ready_at,sent_at,docket_no,courier_name,docket_at,dispatch_part_items(id,product_name,quantity,unit)').eq('inquiry_id', inquiry.id).order('part_no'); if (error) throw error; return data as any[] } })
   const pk = useQuery({ queryKey: ['dispatch', 'pk', inquiry.id], queryFn: async () => (await supabase.from('inquiries').select('packing_no,packing_year,packer_id,packer2_id,packed_at,pack_remind_hours').eq('id', inquiry.id).maybeSingle()).data })
   const wl = useWorkload()
-  const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).in('role', ['service', 'trainee']).order('employee_name')).data ?? [] })
+  const techs = useQuery({ queryKey: ['employees', 'service'], queryFn: async () => (await supabase.from('employees').select('id,employee_name').eq('active', true).or('role.in.(service,trainee),trainee_kind.not.is.null').order('employee_name')).data ?? [] })
   const settings = useSettings(), [rem2, setRem2] = useState<string | null>(null)
   // admin: edit the packing (who packed it, whether / when) and lower the quantities of a part that is ready
   const isAdm = me.role === 'admin', [ep, setEp] = useState<null | { packer: string; packed: boolean; at: string }>(null), [pe, setPe] = useState<Record<string, Record<string, string>>>({})
